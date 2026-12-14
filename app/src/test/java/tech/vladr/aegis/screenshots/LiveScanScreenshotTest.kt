@@ -26,8 +26,10 @@ import tech.vladr.aegis.data.SettingsSource
 import tech.vladr.aegis.detection.Sensitivity
 import tech.vladr.aegis.scan.NetworkScanner
 import tech.vladr.aegis.scan.ScanOutcome
+import tech.vladr.aegis.scan.TripEvery
 import tech.vladr.aegis.scan.WifiNetwork
 import tech.vladr.aegis.sensors.Fix
+import tech.vladr.aegis.sensors.MotionSource
 import tech.vladr.aegis.ui.scan.ScanScreen
 import tech.vladr.aegis.ui.scan.ScanViewModel
 
@@ -77,5 +79,23 @@ class LiveScanScreenshotTest {
         compose.runOnIdle { viewModel.scan() }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("$SCREENSHOTS/live-scan.png")
+    }
+
+    @Test
+    fun tripModeWhileWalking() {
+        val viewModel = ScanViewModel(
+            scanner = object : NetworkScanner { override suspend fun scan() = ScanOutcome(networks, fresh = true) },
+            locator = { Fix(53.3438, -6.2546, 9f) },
+            repository = Known(emptyList()),
+            settings = object : SettingsSource { override val settings = flowOf(Settings(tripEvery = TripEvery.TWO_MINUTES)) },
+            clock = { EVENING },
+            bluetooth = { bluetooth },
+            // Always walking, so Trip mode scans as soon as it is on.
+            motion = MotionSource { flowOf(true) },
+        )
+        compose.setContent { Screen { ScanScreen(viewModel = viewModel) } }
+        compose.runOnIdle { viewModel.setTripMode(true) }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("$SCREENSHOTS/trip-mode.png")
     }
 }

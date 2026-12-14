@@ -31,6 +31,7 @@ import tech.vladr.aegis.data.Device
 import tech.vladr.aegis.data.ScanStore
 import tech.vladr.aegis.data.SettingsSource
 import tech.vladr.aegis.scan.NetworkScanner
+import tech.vladr.aegis.scan.TripEvery
 import tech.vladr.aegis.scan.WifiNetwork
 import tech.vladr.aegis.sensors.Fix
 import tech.vladr.aegis.sensors.LocationSource
@@ -55,6 +56,8 @@ data class ScanUiState(
     /** Why there are no Bluetooth results, when Bluetooth could not be scanned. */
     val bluetoothNotice: String? = null,
     val trip: Trip = Trip.OFF,
+    /** How often Trip mode scans, from Settings. */
+    val tripEvery: TripEvery = TripEvery.ONE_MINUTE,
 )
 
 /** Runs scans for the Live Scan screen, saves them with the phone's location. */
@@ -94,6 +97,7 @@ class ScanViewModel(
             networks = if (settings.showHiddenNetworks) state.networks else state.networks.filter { it.ssid.isNotEmpty() },
             known = devices.associateBy { it.address },
             trip = trip,
+            tripEvery = settings.tripEvery,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ScanUiState())
 

@@ -58,6 +58,7 @@ import kotlin.math.roundToInt
 import tech.vladr.aegis.ble.BleDevice
 import tech.vladr.aegis.data.DeviceStatus
 import tech.vladr.aegis.data.Security
+import tech.vladr.aegis.scan.TripEvery
 import tech.vladr.aegis.scan.WifiNetwork
 import tech.vladr.aegis.scan.isPrivateAddress
 import tech.vladr.aegis.scan.isUnsafe
@@ -133,7 +134,7 @@ fun ScanScreen(onDeviceClick: (Long) -> Unit = {}, viewModel: ScanViewModel = vi
             }
         }
         state.bluetoothNotice?.let { InfoLine(it, color = Warning) }
-        TripRow(state.trip) { on ->
+        TripRow(state.trip, state.tripEvery) { on ->
             if (on && !hasLocationPermission(context)) askPermission.launch(SCAN_PERMISSIONS) else viewModel.setTripMode(on)
         }
         Box(Modifier.weight(1f)) {
@@ -184,12 +185,12 @@ fun ScanScreen(onDeviceClick: (Long) -> Unit = {}, viewModel: ScanViewModel = vi
 
 /** The Trip mode switch, and what it is doing now. */
 @Composable
-private fun TripRow(trip: Trip, onChange: (Boolean) -> Unit) {
+private fun TripRow(trip: Trip, every: TripEvery, onChange: (Boolean) -> Unit) {
     val detail = when (trip) {
-        Trip.OFF -> "Scans by itself every minute while you walk"
+        Trip.OFF -> "Scans by itself ${every.words} while you walk"
         Trip.WAITING -> "Feeling for movement..."
         Trip.STILL -> "Still: waiting until you walk"
-        Trip.WALKING -> "Walking: scanning every minute"
+        Trip.WALKING -> "Walking: scanning ${every.words}"
         Trip.NO_SENSOR -> "This phone has no accelerometer"
     }
     ListItem(
