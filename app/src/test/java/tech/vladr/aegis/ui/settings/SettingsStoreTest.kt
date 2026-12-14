@@ -12,6 +12,7 @@ import org.robolectric.annotation.Config
 import tech.vladr.aegis.data.Settings
 import tech.vladr.aegis.data.SettingsStore
 import tech.vladr.aegis.detection.Sensitivity
+import tech.vladr.aegis.scan.TripEvery
 
 /** Every setting goes into the DataStore file and comes back. */
 @RunWith(AndroidJUnit4::class)
@@ -25,6 +26,7 @@ class SettingsStoreTest {
         store.setUnsafeNetworkAlerts(false)
         store.setFollowingNotifications(false)
         store.setFollowingSensitivity(Sensitivity.HIGH)
+        store.setTripEvery(TripEvery.FIVE_MINUTES)
         assertEquals(
             Settings(
                 showHiddenNetworks = false,
@@ -32,6 +34,7 @@ class SettingsStoreTest {
                 unsafeNetworkAlerts = false,
                 followingNotifications = false,
                 followingSensitivity = Sensitivity.HIGH,
+                tripEvery = TripEvery.FIVE_MINUTES,
             ),
             store.settings.first(),
         )
@@ -41,6 +44,7 @@ class SettingsStoreTest {
         store.setUnsafeNetworkAlerts(true)
         store.setFollowingNotifications(true)
         store.setFollowingSensitivity(Sensitivity.NORMAL)
+        store.setTripEvery(TripEvery.ONE_MINUTE)
         assertEquals(Settings(), store.settings.first())
     }
 }

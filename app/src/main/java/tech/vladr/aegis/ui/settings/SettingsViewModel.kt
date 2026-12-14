@@ -14,6 +14,7 @@ import tech.vladr.aegis.data.AegisRepository
 import tech.vladr.aegis.data.Settings
 import tech.vladr.aegis.data.SettingsStore
 import tech.vladr.aegis.detection.Sensitivity
+import tech.vladr.aegis.scan.TripEvery
 
 class SettingsViewModel(private val store: SettingsStore, private val repository: AegisRepository) : ViewModel() {
     val settings: StateFlow<Settings> = store.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Settings())
@@ -23,6 +24,7 @@ class SettingsViewModel(private val store: SettingsStore, private val repository
     fun setUnsafeNetworkAlerts(value: Boolean) = viewModelScope.launch { store.setUnsafeNetworkAlerts(value) }
     fun setFollowingNotifications(value: Boolean) = viewModelScope.launch { store.setFollowingNotifications(value) }
     fun setFollowingSensitivity(value: Sensitivity) = viewModelScope.launch { store.setFollowingSensitivity(value) }
+    fun setTripEvery(value: TripEvery) = viewModelScope.launch { store.setTripEvery(value) }
     fun deleteEverything() = viewModelScope.launch { repository.deleteEverything() }
 
     companion object {

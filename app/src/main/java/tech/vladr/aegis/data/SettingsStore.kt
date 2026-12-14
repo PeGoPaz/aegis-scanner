@@ -9,6 +9,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import tech.vladr.aegis.detection.Sensitivity
+import tech.vladr.aegis.scan.TripEvery
 
 /** Your choices on the Settings screen. */
 data class Settings(
@@ -22,6 +23,8 @@ data class Settings(
     val followingNotifications: Boolean = true,
     /** How readily a device counts as following you. */
     val followingSensitivity: Sensitivity = Sensitivity.NORMAL,
+    /** How often Trip mode scans while you walk. */
+    val tripEvery: TripEvery = TripEvery.ONE_MINUTE,
 )
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
@@ -39,6 +42,7 @@ class SettingsStore(private val context: Context) : SettingsSource {
         val unsafeAlerts = booleanPreferencesKey("unsafe_network_alerts")
         val followingNotifications = booleanPreferencesKey("following_notifications")
         val sensitivity = stringPreferencesKey("following_sensitivity")
+        val tripEvery = stringPreferencesKey("trip_every")
     }
 
     override val settings: Flow<Settings> = context.dataStore.data.map { prefs ->
@@ -50,6 +54,7 @@ class SettingsStore(private val context: Context) : SettingsSource {
             followingNotifications = prefs[Keys.followingNotifications] ?: defaults.followingNotifications,
             // Stored by name; a name a later version no longer knows falls back to the default.
             followingSensitivity = Sensitivity.entries.find { it.name == prefs[Keys.sensitivity] } ?: defaults.followingSensitivity,
+            tripEvery = TripEvery.entries.find { it.name == prefs[Keys.tripEvery] } ?: defaults.tripEvery,
         )
     }
 
@@ -60,6 +65,10 @@ class SettingsStore(private val context: Context) : SettingsSource {
 
     suspend fun setFollowingSensitivity(value: Sensitivity) {
         context.dataStore.edit { it[Keys.sensitivity] = value.name }
+    }
+
+    suspend fun setTripEvery(value: TripEvery) {
+        context.dataStore.edit { it[Keys.tripEvery] = value.name }
     }
 
     private suspend fun set(key: Preferences.Key<Boolean>, value: Boolean) {

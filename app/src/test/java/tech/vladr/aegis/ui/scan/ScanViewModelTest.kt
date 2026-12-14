@@ -34,6 +34,7 @@ import tech.vladr.aegis.data.SettingsSource
 import tech.vladr.aegis.detection.Sensitivity
 import tech.vladr.aegis.scan.NetworkScanner
 import tech.vladr.aegis.scan.ScanOutcome
+import tech.vladr.aegis.scan.TripEvery
 import tech.vladr.aegis.scan.WifiNetwork
 import tech.vladr.aegis.sensors.Fix
 import tech.vladr.aegis.sensors.MotionSource
@@ -239,12 +240,12 @@ class ScanViewModelTest {
         assertEquals(Trip.WALKING, vm.state.value.trip)
         assertEquals(1, store.saves.size)
 
-        advanceTimeBy(ScanViewModel.TRIP_EVERY_MS)
+        advanceTimeBy(TripEvery.ONE_MINUTE.ms)
         runCurrent()
         assertEquals(2, store.saves.size)
 
         walking.value = false
-        advanceTimeBy(5 * ScanViewModel.TRIP_EVERY_MS)
+        advanceTimeBy(5 * TripEvery.ONE_MINUTE.ms)
         runCurrent()
         assertEquals(Trip.STILL, vm.state.value.trip)
         assertEquals(2, store.saves.size)
@@ -259,7 +260,7 @@ class ScanViewModelTest {
         vm.setTripMode(true)
         runCurrent()
         vm.setTripMode(false)
-        advanceTimeBy(5 * ScanViewModel.TRIP_EVERY_MS)
+        advanceTimeBy(5 * TripEvery.ONE_MINUTE.ms)
         runCurrent()
         assertEquals(Trip.OFF, vm.state.value.trip)
         assertEquals(1, store.saves.size)
@@ -285,8 +286,25 @@ class ScanViewModelTest {
         vm.setTripMode(true)
         runCurrent()
         screen.cancel()
-        advanceTimeBy(5 * ScanViewModel.TRIP_EVERY_MS)
+        advanceTimeBy(5 * TripEvery.ONE_MINUTE.ms)
         runCurrent()
         assertEquals(1, store.saves.size)
+    }
+
+    @Test
+    fun tripModeScansAsOftenAsSettingsSay() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val vm = viewModel(settings = Settings(tripEvery = TripEvery.FIVE_MINUTES), motion = MotionSource { MutableStateFlow(true) })
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+
+        vm.setTripMode(true)
+        runCurrent()
+        advanceTimeBy(4 * TripEvery.ONE_MINUTE.ms)
+        runCurrent()
+        assertEquals(1, store.saves.size)
+
+        advanceTimeBy(TripEvery.ONE_MINUTE.ms)
+        runCurrent()
+        assertEquals(2, store.saves.size)
     }
 }

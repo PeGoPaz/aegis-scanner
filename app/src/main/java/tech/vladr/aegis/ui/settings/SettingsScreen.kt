@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import tech.vladr.aegis.BuildConfig
 import tech.vladr.aegis.detection.Sensitivity
+import tech.vladr.aegis.scan.TripEvery
 import tech.vladr.aegis.ui.components.ScreenTitle
 import tech.vladr.aegis.ui.openWifiSettings
 import tech.vladr.aegis.ui.theme.Suspicious
@@ -77,7 +78,8 @@ fun SettingsScreen(onTrustedDevices: () -> Unit, viewModel: SettingsViewModel = 
             settings.followingNotifications,
             ::setFollowingNotifications,
         )
-        SensitivityChooser(settings.followingSensitivity, viewModel::setFollowingSensitivity)
+        Chooser("Following sensitivity", Sensitivity.entries, settings.followingSensitivity, { it.label }, { it.explanation }, viewModel::setFollowingSensitivity)
+        Chooser("Trip mode scans", TripEvery.entries, settings.tripEvery, { it.label }, { it.explanation }, viewModel::setTripEvery)
         Entry("Wi-Fi settings", "Android's own: join, leave or forget networks", onClick = { openWifiSettings(context) })
         Divider()
         Entry("Delete everything", "Every network, sighting and alert Aegis has saved", color = Suspicious, onClick = { confirmDelete = true })
@@ -117,27 +119,27 @@ private fun Toggle(title: String, detail: String, checked: Boolean, onChange: (B
     )
 }
 
-/** High, normal or low: how readily a device counts as following you. */
+/** One of a few choices as a row of segmented buttons, with what the chosen one does. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SensitivityChooser(current: Sensitivity, onChoose: (Sensitivity) -> Unit) {
+private fun <T> Chooser(title: String, entries: List<T>, current: T, label: (T) -> String, explanation: (T) -> String, onChoose: (T) -> Unit) {
     ListItem(
-        headlineContent = { Text("Following sensitivity") },
+        headlineContent = { Text(title) },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(current.explanation)
+                Text(explanation(current))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    Sensitivity.entries.forEachIndexed { index, level ->
+                    entries.forEachIndexed { index, entry ->
                         SegmentedButton(
-                            selected = current == level,
-                            onClick = { onChoose(level) },
-                            shape = SegmentedButtonDefaults.itemShape(index, Sensitivity.entries.size),
+                            selected = current == entry,
+                            onClick = { onChoose(entry) },
+                            shape = SegmentedButtonDefaults.itemShape(index, entries.size),
                             // The app's teal, not Material's default purple.
                             colors = SegmentedButtonDefaults.colors(
                                 activeContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
                                 activeContentColor = MaterialTheme.colorScheme.onBackground,
                             ),
-                            label = { Text(level.label) },
+                            label = { Text(label(entry)) },
                         )
                     }
                 }
