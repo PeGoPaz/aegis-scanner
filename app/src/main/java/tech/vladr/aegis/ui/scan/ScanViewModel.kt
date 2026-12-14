@@ -81,7 +81,7 @@ class ScanViewModel(
                     emit(if (moving) Trip.WALKING else Trip.STILL)
                     while (moving) {
                         scan()
-                        delay(TRIP_EVERY_MS)
+                        delay(settings.settings.first().tripEvery.ms)
                     }
                 }
                 .onEmpty { emit(Trip.NO_SENSOR) }
@@ -157,8 +157,6 @@ class ScanViewModel(
         const val BLUETOOTH_OFF = "Bluetooth is off, so trackers nearby could not be heard."
         const val THROTTLED = "Android allows four scans every two minutes, so these are the latest results it has. They are not saved again."
         const val NOT_SAVED = "No location fix, so this scan was not saved, as set in Settings."
-        /** One scan a minute keeps under Android's four Wi-Fi scans per two minutes. */
-        const val TRIP_EVERY_MS = 60_000L
 
         val Factory = viewModelFactory {
             initializer {
