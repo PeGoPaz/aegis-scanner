@@ -17,8 +17,8 @@ android {
         // Android 12: the first version with the Bluetooth permissions Aegis will need in v2.
         minSdk = 31
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

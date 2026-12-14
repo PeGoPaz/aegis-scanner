@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -55,6 +57,15 @@ class SettingsScreenshotTest {
         compose.setContent { Screen { SettingsScreen(onTrustedDevices = {}, viewModel = viewModel) } }
         compose.waitUntilAtLeastOneExists(hasText("Following sensitivity"), timeoutMillis = 5_000)
         compose.onRoot().captureRoboImage("$SCREENSHOTS/settings.png")
+    }
+
+    @Test
+    fun tripModeChoice() {
+        val viewModel = SettingsViewModel(SettingsStore(context), repository)
+        compose.setContent { Screen { SettingsScreen(onTrustedDevices = {}, viewModel = viewModel) } }
+        compose.waitUntilAtLeastOneExists(hasText("Trip mode scans"), timeoutMillis = 5_000)
+        compose.onNodeWithText("Trip mode scans").performScrollTo()
+        compose.onRoot().captureRoboImage("$SCREENSHOTS/settings-trip.png")
     }
 
     @Test

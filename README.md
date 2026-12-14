@@ -18,6 +18,7 @@
   <img src="docs/screenshots/alerts.png" width="200" alt="Alerts: an AirTag following you, and an open network">
   <img src="docs/screenshots/tracker-detail.png" width="200" alt="Device Detail of the AirTag: where and when it was seen">
   <img src="docs/screenshots/find.png" width="200" alt="Find: the AirTag's signal getting warmer, and an arrow to where it is strongest">
+  <img src="docs/screenshots/trip-mode.png" width="200" alt="Trip mode on Live Scan: walking, scanning every two minutes">
 </p>
 <p align="center"><sub>The app's real screens, drawn on the JVM by the screenshot tests from made-up devices on a walk through Dublin city centre - no real networks or places of anyone's. The <a href="docs/mockups">mockups</a> the app was designed from are kept too.</sub></p>
 
@@ -122,6 +123,7 @@ Every device gets a status and a colour on the map:
 ### v3 - Smarter scanning
 
 - [x] Trip mode on Live Scan: scans by itself every minute while you walk (accelerometer)
+- [x] Choose in Settings how often Trip mode scans: every 1, 2 or 5 minutes
 - [ ] Trip mode in the background, as a foreground service
 - [ ] Measure battery use per hour and tune scan timing
 - [ ] Offline map tiles, so the app needs no network at all
@@ -142,7 +144,7 @@ The module has three milestones before the final presentation. Each milestone de
 |---|---|---|
 | 1 | **v1** - Wi-Fi networks, map, storage, all six screens | 8 November 2026 |
 | 2 | **v2** - Bluetooth and tracker detection, finding a device, notifications | 29 November 2026 |
-| 3 | **v3** - Trip mode, battery tuning, polish | TBD |
+| 3 | **v3** - Trip mode, battery tuning, polish | 13 December 2026 |
 | Final | Working app + presentation | mid-December 2026 |
 
 ---
@@ -157,7 +159,7 @@ The module has three milestones before the final presentation. Each milestone de
 | **Find** | One Bluetooth device's signal as you walk, warmer or colder, and an arrow to where it is strongest | v2 |
 | **Alerts** | Unsafe networks (v1), trackers following you (v2) | v1 / v2 |
 | **Trusted Devices** | Add, rename or delete your own devices | v1 |
-| **Settings** | Hidden networks, saving without a location, alerts and notifications, following sensitivity; scan frequency and Trip mode in v3 | v1 / v2 / v3 |
+| **Settings** | Hidden networks, saving without a location, alerts and notifications, following sensitivity; how often Trip mode scans in v3 | v1 / v2 / v3 |
 
 ---
 
