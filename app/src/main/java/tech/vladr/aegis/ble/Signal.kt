@@ -10,6 +10,7 @@ enum class Trend { WARMER, COLDER, SAME }
 
 /** The signal level at [now]. */
 fun levelAt(readings: List<Reading>, now: Long): Int? {
+    // Median of the last 4 seconds, so one odd reading does not move the meter.
     val recent = readings.filter { it.at in (now - WINDOW_MS)..now }.map { it.rssi }.sorted()
     if (recent.isEmpty()) return null
     val middle = recent.size / 2
@@ -30,8 +31,8 @@ fun trendAt(readings: List<Reading>, now: Long): Trend? {
 /** Only the readings [levelAt] and [trendAt] can still look at: two windows back from [now]. */
 fun keepRecent(readings: List<Reading>, now: Long): List<Reading> = readings.filter { it.at >= now - 2 * WINDOW_MS }
 
-/** Long enough to hear an AirTag away from its owner. */
+/** 4 seconds: long enough to hear an AirTag away from its owner at least once. */
 const val WINDOW_MS = 4_000L
 
-/** Readings of a device that has not moved still spread over about this much. */
+/** The signal jumps about 4 dB even when nothing moves, so less than that counts as "same". */
 const val MARGIN_DB = 4

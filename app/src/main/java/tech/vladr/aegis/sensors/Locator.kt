@@ -28,6 +28,7 @@ class Locator(private val context: Context, private val clock: () -> Long = Syst
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             return null
         }
+        // Try GPS, then the network; if both time out, use a recent last known place.
         val location = PROVIDERS
             .filter { locations.isProviderEnabled(it) }
             .firstNotNullOfOrNull { provider -> withTimeoutOrNull(TIMEOUT_MS) { currentFrom(provider) } }

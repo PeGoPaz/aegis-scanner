@@ -20,6 +20,7 @@ fun interface MotionSource {
 /** True when the acceleration shakes more than it does while standing still. */
 fun isMoving(magnitudes: List<Float>): Boolean {
     if (magnitudes.size < WINDOW) return false
+    // Standard deviation of the acceleration: big when walking, small when still.
     val mean = magnitudes.average()
     val spread = sqrt(magnitudes.sumOf { (it - mean) * (it - mean) } / magnitudes.size)
     return spread >= WALKING_SPREAD
@@ -38,6 +39,7 @@ class Motion(context: Context) : MotionSource {
             val recent = ArrayDeque<Float>()
             val listener = object : SensorEventListener {
                 override fun onSensorChanged(event: SensorEvent) {
+                    // Keep the last 15 readings, about 3 seconds.
                     recent.addLast(magnitude(event.values[0], event.values[1], event.values[2]))
                     if (recent.size > WINDOW) recent.removeFirst()
                     if (recent.size == WINDOW) trySend(isMoving(recent.toList()))
@@ -45,6 +47,7 @@ class Motion(context: Context) : MotionSource {
 
                 override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
             }
+            // Start listening; awaitClose stops it when nobody collects any more.
             sensors.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
             awaitClose { sensors.unregisterListener(listener) }
         }.distinctUntilChanged()

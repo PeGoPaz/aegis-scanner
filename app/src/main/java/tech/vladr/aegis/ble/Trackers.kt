@@ -27,6 +27,7 @@ data class Tracker(val kind: TrackerKind, val separated: Boolean? = null)
 
 /** Which tracker sent an advertisement, if any. */
 fun recogniseTracker(ad: Advertisement): Tracker? =
+    // Apple first, then Google, then the other makers by their service UUID.
     apple(ad.manufacturerData[APPLE])
         ?: google(ad.serviceData[EDDYSTONE])
         ?: when {
@@ -40,12 +41,14 @@ fun recogniseTracker(ad: Advertisement): Tracker? =
 /** Apple's Find My ("offline finding") message: type 0x12, its length, then a status byte. */
 private fun apple(data: ByteArray?): Tracker? {
     if (data == null || data.size < 3 || data[0] != OFFLINE_FINDING) return null
+    // Two bits of the status byte say what kind of Apple device it is.
     val kind = when ((data[2].toInt() and 0x30) shr 4) {
         1 -> TrackerKind.AIRTAG
         2 -> TrackerKind.FIND_MY_ACCESSORY
         3 -> TrackerKind.AIRPODS
         else -> TrackerKind.APPLE_DEVICE
     }
+    // A longer message means it is away from its owner.
     return Tracker(kind, separated = data[1] == SEPARATED_LENGTH)
 }
 

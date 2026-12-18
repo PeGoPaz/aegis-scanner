@@ -8,6 +8,7 @@ import androidx.room.PrimaryKey
 /** A warning about one device, until you dismiss it. */
 @Entity(
     tableName = "alert",
+    // Deleting a device deletes its alerts too (CASCADE).
     foreignKeys = [ForeignKey(entity = Device::class, parentColumns = ["id"], childColumns = ["deviceId"], onDelete = ForeignKey.CASCADE)],
     indices = [Index("deviceId")],
 )

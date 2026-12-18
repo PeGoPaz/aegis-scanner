@@ -12,10 +12,12 @@ data class Bearing(val degrees: Float, val contrastDb: Int)
 
 /** The bearing of the device from a sweep's [samples], or null when they cannot say yet. */
 fun bearingOf(samples: List<Sample>): Bearing? {
+    // Put each reading in one of 12 slices by direction; take the median of each slice.
     val sectors = samples
         .groupBy { (normalise(it.heading) / SECTOR_DEGREES).toInt() % SECTORS }
         .mapValues { (_, inSector) -> median(inSector.map { it.rssi }) }
     if (sectors.size < MIN_SECTORS) return null
+    // The strongest slice, compared with the median of the others.
     val best = sectors.maxBy { it.value }
     val rest = median(sectors.filterKeys { it != best.key }.values.toList())
     val contrast = best.value - rest
@@ -32,14 +34,14 @@ private fun median(values: List<Int>): Int {
     return if (sorted.size % 2 == 1) sorted[middle] else (sorted[middle - 1] + sorted[middle]) / 2
 }
 
-/** Twelve slices, like the hours on a clock face. */
+/** The circle is cut into 12 slices of 30°, like the hours on a clock. */
 const val SECTOR_DEGREES = 30f
 private const val SECTORS = 12
 
-/** Two thirds of a full turn. */
+/** Readings from at least 8 of the 12 slices: two thirds of a full turn. */
 const val MIN_SECTORS = 8
 
-/** A body between phone and device costs it about 5 to 15 dB. */
+/** The best slice must be 5 dB stronger: your body blocks about 5 to 15 dB. */
 const val MIN_CONTRAST_DB = 5
 
 /** Long enough for a slow full turn, short enough to forget the last spot after walking on. */

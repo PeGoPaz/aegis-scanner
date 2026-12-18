@@ -42,18 +42,22 @@ class BleScanner(
     /** Throws SecurityException without the permission. */
     override suspend fun scan(): List<BleDevice> {
         val scanner = leScanner()
+        // Devices heard so far, by address.
         val heard = ConcurrentHashMap<String, BleDevice>()
         // Results and failures arrive on a Binder thread, not the one that reads them.
         val failure = AtomicInteger(NO_FAILURE)
         val callback = object : ScanCallback() {
+            // Called for every advertisement heard.
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 val address = result.device.address.lowercase()
                 val device = BleDevice(
                     address = address,
                     name = result.scanRecord?.deviceName.orEmpty(),
                     rssi = result.rssi,
+                    // Is it an AirTag, a Tile...? (Trackers.kt)
                     tracker = recogniseTracker(advertisementOf(result.scanRecord)),
                 )
+                // Same device heard again: keep its strongest signal.
                 heard.merge(address, device) { old, new -> if (new.rssi > old.rssi) new.copy(tracker = new.tracker ?: old.tracker) else old }
             }
 
@@ -62,6 +66,7 @@ class BleScanner(
             }
         }
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+        // Listen to everything for 10 seconds, then stop.
         scanner.startScan(null, settings, callback)
         try {
             delay(durationMs)
@@ -77,6 +82,7 @@ class BleScanner(
         val scanner = leScanner()
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
+                // Send each reading into the Flow.
                 trySend(Reading(result.rssi, clock()))
             }
 
