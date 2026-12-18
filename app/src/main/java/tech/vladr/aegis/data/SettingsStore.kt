@@ -27,6 +27,7 @@ data class Settings(
     val tripEvery: TripEvery = TripEvery.ONE_MINUTE,
 )
 
+// One DataStore file called "settings" for the whole app.
 private val Context.dataStore by preferencesDataStore(name = "settings")
 
 /** Where the settings come from: the DataStore file, or fixed values in tests. */
@@ -36,6 +37,7 @@ interface SettingsSource {
 
 /** The settings, kept with Jetpack DataStore. */
 class SettingsStore(private val context: Context) : SettingsSource {
+    // The names the values are saved under.
     private object Keys {
         val showHidden = booleanPreferencesKey("show_hidden_networks")
         val saveWithoutLocation = booleanPreferencesKey("save_without_location")
@@ -45,6 +47,7 @@ class SettingsStore(private val context: Context) : SettingsSource {
         val tripEvery = stringPreferencesKey("trip_every")
     }
 
+    // Read every key; a key never set gets its default.
     override val settings: Flow<Settings> = context.dataStore.data.map { prefs ->
         val defaults = Settings()
         Settings(

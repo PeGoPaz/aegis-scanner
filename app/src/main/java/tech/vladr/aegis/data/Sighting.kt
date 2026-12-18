@@ -8,6 +8,7 @@ import androidx.room.PrimaryKey
 /** A device seen in one scan: where you were, when, and how strong its signal was. */
 @Entity(
     tableName = "sighting",
+    // Deleting a device deletes its sightings too (CASCADE).
     foreignKeys = [ForeignKey(entity = Device::class, parentColumns = ["id"], childColumns = ["deviceId"], onDelete = ForeignKey.CASCADE)],
     indices = [Index("deviceId", "timestamp"), Index("timestamp")],
 )

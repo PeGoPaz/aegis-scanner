@@ -1,6 +1,6 @@
 package tech.vladr.aegis.sensors
 
-// Compass sums.
+// Small helpers for compass angles.
 
 /** The same direction as [degrees], in 0 (included) to 360 (not included). */
 fun normalise(degrees: Float): Float {
@@ -22,5 +22,5 @@ fun smooth(previous: Float?, reading: Float, fraction: Float = SMOOTHING): Float
 private const val FULL_TURN = 360f
 private const val HALF_TURN = 180f
 
-/** At about 16 readings a second. */
+/** Each compass reading moves the heading a quarter of the way, so it does not shake. */
 const val SMOOTHING = 0.25f

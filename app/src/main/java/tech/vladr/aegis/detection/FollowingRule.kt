@@ -19,11 +19,14 @@ fun followingYou(
     sightings: List<Sighting>,
     thresholds: FollowingThresholds = Sensitivity.NORMAL.thresholds,
 ): Following? {
+    // Your own devices never alert.
     if (device.status == DeviceStatus.TRUSTED || device.status == DeviceStatus.HOME) return null
+    // Only sightings with a location good to 100 m, oldest first.
     val located = sightings
         .filter { it.latitude != null && it.longitude != null && (it.accuracy ?: 0f) <= MAX_ACCURACY_M }
         .sortedBy { it.timestamp }
     val latest = located.lastOrNull() ?: return null
+    // Only the last 12 hours.
     val recent = located.filter { latest.timestamp - it.timestamp <= WINDOW_MS }
 
     // Each place is where the device was first seen there.
@@ -32,6 +35,7 @@ fun followingYou(
         if (places.none { metresBetween(it, sighting) < thresholds.placeRadiusMetres }) places += sighting
     }
     val from = recent.first().timestamp
+    // Enough different places over enough time? Then it is following you.
     if (places.size < thresholds.places || latest.timestamp - from < thresholds.minSpanMs) return null
     return Following(places.size, from, latest.timestamp)
 }
@@ -42,6 +46,7 @@ fun metresBetween(a: Sighting, b: Sighting): Double {
     val lat2 = Math.toRadians(b.latitude!!)
     val dLat = lat2 - lat1
     val dLon = Math.toRadians(b.longitude!! - a.longitude!!)
+    // Haversine formula: the distance between two points on a sphere.
     val h = sin(dLat / 2).pow(2) + cos(lat1) * cos(lat2) * sin(dLon / 2).pow(2)
     return 2 * EARTH_RADIUS_M * asin(sqrt(h))
 }

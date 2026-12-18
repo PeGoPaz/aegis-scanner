@@ -31,8 +31,11 @@ class WifiScanner(private val context: Context) : NetworkScanner {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             throw SecurityException("Aegis does not have the location permission")
         }
+        // Wait up to 15 s for Android to say the scan is done.
         val finished = withTimeoutOrNull(TIMEOUT_MS) {
+            // Turns Android's callback into a normal suspend call.
             suspendCancellableCoroutine { continuation ->
+                // Android sends SCAN_RESULTS_AVAILABLE when the scan ends.
                 val receiver = object : BroadcastReceiver() {
                     override fun onReceive(received: Context, intent: Intent) {
                         context.unregisterReceiver(this)
@@ -49,6 +52,7 @@ class WifiScanner(private val context: Context) : NetworkScanner {
                     ContextCompat.RECEIVER_NOT_EXPORTED,
                 )
                 continuation.invokeOnCancellation { runCatching { context.unregisterReceiver(receiver) } }
+                // Ask for a scan; false means Android said no (too many scans).
                 @Suppress("DEPRECATION") // Deprecated for apps, still the only way to ask for a scan.
                 if (!wifi.startScan() && continuation.isActive) {
                     context.unregisterReceiver(receiver)
@@ -56,9 +60,11 @@ class WifiScanner(private val context: Context) : NetworkScanner {
                 }
             }
         } ?: false
+        // Read the results, turn each into a WifiNetwork, strongest first.
         return ScanOutcome(networks = wifi.scanResults.map(::toNetwork).sortedByDescending { it.rssi }, fresh = finished)
     }
 
+    /** Android's ScanResult turned into our own WifiNetwork. */
     private fun toNetwork(result: ScanResult) = WifiNetwork(
         ssid = ssidOf(result),
         bssid = result.BSSID.lowercase(),

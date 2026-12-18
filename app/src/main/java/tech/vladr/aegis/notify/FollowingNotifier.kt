@@ -22,9 +22,11 @@ import tech.vladr.aegis.ui.detail.DeviceDetailActivity
 class FollowingNotifier(private val context: Context, private val settings: SettingsSource) : FollowingListener {
 
     override suspend fun startedFollowing(device: Device, places: Int) {
+        // Not when it is off in Settings, or notifications are not allowed.
         if (!settings.settings.first().followingNotifications) return
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val manager = NotificationManagerCompat.from(context)
+        // Android 8 and later need a channel; making it again does nothing.
         manager.createNotificationChannel(channel())
         // One notification per device: if it is still there, the new one replaces it.
         manager.notify(TAG, device.id.toInt(), notification(device, places))
@@ -46,12 +48,14 @@ class FollowingNotifier(private val context: Context, private val settings: Sett
             ),
         )
         .setPriority(NotificationCompat.PRIORITY_HIGH)
+        // A tap opens the device's page.
         .setContentIntent(openDevice(device))
         .setAutoCancel(true)
         .build()
 
     /** What a tap does, handed to Android to run later on Aegis's behalf. */
     private fun openDevice(device: Device): PendingIntent? = TaskStackBuilder.create(context)
+        // Back from the device page goes to the main screen, not out of the app.
         .addNextIntent(Intent(context, MainActivity::class.java))
         .addNextIntent(DeviceDetailActivity.intent(context, device.id))
         .getPendingIntent(device.id.toInt(), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

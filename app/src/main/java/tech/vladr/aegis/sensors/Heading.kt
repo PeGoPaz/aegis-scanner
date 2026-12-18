@@ -50,6 +50,7 @@ class Compass(
             var accuracy = HeadingAccuracy.UNRELIABLE
             val listener = object : SensorEventListener {
                 override fun onSensorChanged(event: SensorEvent) {
+                    // Smoothed, so the arrow does not shake.
                     val degrees = smooth(smoothed, azimuthOf(event.values, rotation()))
                     smoothed = degrees
                     trySend(Heading(degrees, accuracy))

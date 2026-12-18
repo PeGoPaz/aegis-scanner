@@ -8,6 +8,7 @@ import tech.vladr.aegis.ble.TrackerKind
 /** One network or device Aegis has seen, however many times. */
 @Entity(tableName = "device", indices = [Index(value = ["address"], unique = true)])
 data class Device(
+    // Room picks the id; the unique index above stops two rows with one address.
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     /** The BSSID of a Wi-Fi access point, or the address of a Bluetooth device. */
     val address: String,
