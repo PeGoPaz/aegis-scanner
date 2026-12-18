@@ -17,6 +17,7 @@ import tech.vladr.aegis.ui.scan.securityLabel
 fun deviceReport(device: Device, sightings: List<Sighting>, zone: ZoneId = ZoneId.systemDefault()): String {
     val time = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT).withZone(zone)
     val security = device.security ?: Security.UNKNOWN
+    // buildString adds the report line by line.
     return buildString {
         appendLine("Aegis report: ${device.displayName}")
         appendLine()
@@ -33,6 +34,7 @@ fun deviceReport(device: Device, sightings: List<Sighting>, zone: ZoneId = ZoneI
         appendLine("First seen: ${time.format(Instant.ofEpochMilli(device.firstSeen))}")
         appendLine("Last seen: ${time.format(Instant.ofEpochMilli(device.lastSeen))}")
         appendLine("Seen ${times(sightings.size)}" + (sightings.maxOfOrNull { it.rssi }?.let { ", strongest signal $it dBm" } ?: ""))
+        // Every sighting, newest first.
         if (sightings.isNotEmpty()) {
             appendLine()
             appendLine("Sightings, newest first:")

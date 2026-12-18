@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.update
 import tech.vladr.aegis.AegisApplication
 import tech.vladr.aegis.data.AegisRepository
 
+/** What the Map screen shows. */
 data class MapUiState(
     val route: List<MapPoint> = emptyList(),
     val markers: List<DeviceMarker> = emptyList(),
@@ -25,12 +26,17 @@ data class MapUiState(
 
 /** The route and the markers. */
 class MapViewModel(repository: AegisRepository, private val clock: () -> Long = System::currentTimeMillis) : ViewModel() {
+    // The chips the user picked; "All" and "All time" at first.
     private val filter = MutableStateFlow(MapFilter())
 
+    // Worked out again whenever the devices, the sightings or the filter change.
     val state: StateFlow<MapUiState> = combine(repository.devices(), repository.locatedSightings(), filter) { devices, sightings, filter ->
+        // Keep only what the chips allow (MapFilter.kt).
         val shown = applyFilter(devices, sightings, filter, clock())
         MapUiState(
+            // The dashed line: one point per scan, in time order (Placement.kt).
             route = route(shown.sightings),
+            // One dot per device, near where its signal was strongest.
             markers = placeDevices(shown.devices, shown.sightings),
             loaded = true,
             filter = filter,
@@ -38,6 +44,7 @@ class MapViewModel(repository: AegisRepository, private val clock: () -> Long = 
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapUiState())
 
+    // Called by the chips.
     fun showKind(kind: KindFilter) = filter.update { it.copy(kind = kind) }
 
     fun showPeriod(period: Period) = filter.update { it.copy(period = period) }

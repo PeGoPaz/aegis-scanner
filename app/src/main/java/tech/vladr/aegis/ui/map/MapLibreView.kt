@@ -50,17 +50,21 @@ fun MapLibreView(state: MapUiState, onDeviceClick: (Long) -> Unit, modifier: Mod
     var style by remember { mutableStateOf<Style?>(null) }
     var framed by remember { mutableStateOf(false) }
 
+    // Make the MapView once and keep it between redraws.
     val mapView = remember {
         MapLibre.getInstance(context)
         MapView(context).apply {
             onCreate(null)
             getMapAsync { loaded ->
                 map = loaded
+                // North always stays up.
                 loaded.uiSettings.isRotateGesturesEnabled = false
+                // Load the dark map style, then add our two layers on top.
                 loaded.setStyle(Style.Builder().fromUri(STYLE)) { ready ->
                     addLayers(ready)
                     style = ready
                 }
+                // Tap on a dot: open that device's page.
                 loaded.addOnMapClickListener { point ->
                     // The dots are small: anything within a fingertip of the tap counts.
                     val at = loaded.projection.toScreenLocation(point)
@@ -72,6 +76,7 @@ fun MapLibreView(state: MapUiState, onDeviceClick: (Long) -> Unit, modifier: Mod
         }
     }
 
+    // MapView is an old Android View: it must be told when the screen starts, pauses and stops.
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -100,6 +105,7 @@ fun MapLibreView(state: MapUiState, onDeviceClick: (Long) -> Unit, modifier: Mod
         }
     }
 
+    // AndroidView puts the old-style MapView inside Compose.
     AndroidView(factory = { mapView }, modifier = modifier)
 }
 
@@ -108,10 +114,12 @@ private const val DEVICES = "devices"
 private const val DEVICE_DOTS = "device-dots"
 private const val TOUCH_SLOP = 24f
 
+/** Two data sources and two layers: the route line and the device dots. */
 private fun addLayers(style: Style) {
     style.addSource(GeoJsonSource(ROUTE))
     style.addSource(GeoJsonSource(DEVICES))
     style.addLayer(
+        // Dashed teal line for the route.
         LineLayer("route-line", ROUTE).withProperties(
             PropertyFactory.lineColor(Teal.toArgb()),
             PropertyFactory.lineWidth(3f),
@@ -119,6 +127,7 @@ private fun addLayers(style: Style) {
         ),
     )
     style.addLayer(
+        // A circle for each device, coloured by its status.
         CircleLayer(DEVICE_DOTS, DEVICES).withProperties(
             // Each point carries its colour; unsafe networks get a warning ring.
             PropertyFactory.circleColor(Expression.get("color")),
@@ -131,6 +140,7 @@ private fun addLayers(style: Style) {
     )
 }
 
+/** The route as GeoJSON; a line needs at least two points. */
 private fun routeFeatures(route: List<MapPoint>): FeatureCollection =
     if (route.size < 2) {
         FeatureCollection.fromFeatures(emptyList())
@@ -138,6 +148,7 @@ private fun routeFeatures(route: List<MapPoint>): FeatureCollection =
         FeatureCollection.fromFeature(Feature.fromGeometry(LineString.fromLngLats(route.map { Point.fromLngLat(it.longitude, it.latitude) })))
     }
 
+/** The markers as GeoJSON points, each with its id, colour, ring and rank. */
 private fun deviceFeatures(markers: List<DeviceMarker>): FeatureCollection =
     FeatureCollection.fromFeatures(
         markers.map { marker ->
@@ -150,6 +161,7 @@ private fun deviceFeatures(markers: List<DeviceMarker>): FeatureCollection =
         },
     )
 
+/** A colour as "#RRGGBB", the way MapLibre wants it. */
 private fun hex(argb: Int) = "#%06X".format(argb and 0xFFFFFF)
 
 /** Suspicious devices above all, then your own, then unsafe networks, then everything else. */

@@ -13,8 +13,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Draw behind the status and navigation bars; the screens keep clear of them themselves.
         enableEdgeToEdge()
+        // Show the Compose UI, wrapped in the app's dark theme.
         setContent {
             AegisTheme {
+                // AegisApp holds the bottom bar and the four main screens.
                 AegisApp()
             }
         }

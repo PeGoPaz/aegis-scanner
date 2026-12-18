@@ -70,59 +70,80 @@ class ScanViewModel(
     private val bluetooth: BluetoothScanner = BluetoothScanner { emptyList() },
     private val motion: MotionSource = MotionSource { emptyFlow() },
 ) : ViewModel() {
+    // The results of the last scan; only this class can change them.
     private val scan = MutableStateFlow(ScanUiState())
+    // Is the Trip mode switch on?
     private val tripOn = MutableStateFlow(false)
 
     // Runs only while the screen collects state, so Trip mode stops when you leave it.
     @OptIn(ExperimentalCoroutinesApi::class)
     private val trip: Flow<Trip> = tripOn.flatMapLatest { on ->
+        // Switch off: nothing to do.
         if (!on) {
             flowOf(Trip.OFF)
         } else {
+            // Switch on: listen to the accelerometer, walking or still.
             motion.moving()
+                // transformLatest stops the old loop as soon as walking or still changes.
                 .transformLatest { moving ->
                     emit(if (moving) Trip.WALKING else Trip.STILL)
+                    // While walking: scan, wait the time chosen in Settings, repeat.
                     while (moving) {
                         scan()
                         delay(settings.settings.first().tripEvery.ms)
                     }
                 }
+                // No accelerometer: the flow ends without sending anything.
                 .onEmpty { emit(Trip.NO_SENSOR) }
+                // Before the first reading: "Feeling for movement...".
                 .onStart { emit(Trip.WAITING) }
         }
     }
 
+    // The screen state: last scan, saved devices, settings and Trip mode joined into one.
     val state: StateFlow<ScanUiState> = combine(scan, repository.devices(), settings.settings, trip) { state, devices, settings, trip ->
         state.copy(
+            // Hide networks without a name if Settings says so.
             networks = if (settings.showHiddenNetworks) state.networks else state.networks.filter { it.ssid.isNotEmpty() },
+            // Saved devices by address, so a row can show HOME or TRUSTED and open its page.
             known = devices.associateBy { it.address },
             trip = trip,
             tripEvery = settings.tripEvery,
         )
+    // Keeps running 5 s after the screen goes away, so a rotation does not restart it.
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ScanUiState())
 
+    /** Called by the Trip mode switch. */
     fun setTripMode(on: Boolean) {
         tripOn.value = on
     }
 
+    /** One scan: Wi-Fi, Bluetooth and GPS at the same time, then save and show the results. */
     fun scan() {
+        // Ignore taps while a scan is already running.
         if (scan.value.scanning) return
+        // The button turns into "Scanning...".
         scan.update { it.copy(scanning = true, notice = null) }
+        // Runs in the background; cancelled if the ViewModel is cleared.
         viewModelScope.launch {
             coroutineScope {
                 // The GPS fix and the two scans take seconds each; they run side by side.
                 val fix = async { locator.current() }
                 val heard = async { listenForBluetooth() }
+                // The Wi-Fi scan waits for Android's broadcast (WifiScanner.kt).
                 val outcome = scanner.scan()
                 val time = clock()
+                // Wait for the GPS and Bluetooth jobs to finish.
                 val where = fix.await()
                 val (devices, bluetoothNotice) = heard.await()
+                // Read the current settings once.
                 val choices = settings.settings.first()
-                // Old results handed back by Android were saved when they were new.
+                // Save the scan, unless the results are old or there is no location and Settings says skip.
                 val notice = when {
                     !outcome.fresh -> THROTTLED
                     where == null && !choices.saveWithoutLocation -> NOT_SAVED
                     else -> {
+                        // saveScan also checks for unsafe networks and following (AegisRepository.kt).
                         repository.saveScan(outcome.networks, where, time, alerts = choices.unsafeNetworkAlerts, sensitivity = choices.followingSensitivity)
                         null
                     }
@@ -131,6 +152,7 @@ class ScanViewModel(
                 if (devices.isNotEmpty() && (where != null || choices.saveWithoutLocation)) {
                     repository.saveBluetooth(devices, where, time, sensitivity = choices.followingSensitivity)
                 }
+                // Put the new results on screen.
                 scan.update {
                     it.copy(
                         networks = outcome.networks,
@@ -138,6 +160,7 @@ class ScanViewModel(
                         lastScanAt = time,
                         fix = where,
                         notice = notice,
+                        // Trackers first, then by signal.
                         bluetooth = devices.sortedWith(compareByDescending<BleDevice> { it.tracker != null }.thenByDescending { it.rssi }),
                         bluetoothNotice = bluetoothNotice,
                     )
@@ -162,6 +185,7 @@ class ScanViewModel(
         const val THROTTLED = "Android allows four scans every two minutes, so these are the latest results it has. They are not saved again."
         const val NOT_SAVED = "No location fix, so this scan was not saved, as set in Settings."
 
+        // Gives the ViewModel the real scanners from AegisApplication; tests pass fakes instead.
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as AegisApplication

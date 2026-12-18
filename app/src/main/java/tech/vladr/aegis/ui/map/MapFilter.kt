@@ -29,7 +29,9 @@ data class Filtered(val devices: List<Device>, val sightings: List<Sighting>)
 
 /** Applies [filter] at [now]. */
 fun applyFilter(devices: List<Device>, sightings: List<Sighting>, filter: MapFilter, now: Long): Filtered {
+    // The oldest time to keep, or null for all time.
     val since = filter.period.millis?.let { now - it }
+    // Keep the devices of the chosen kind.
     val kept = devices.filter { device ->
         when (filter.kind) {
             KindFilter.ALL -> true

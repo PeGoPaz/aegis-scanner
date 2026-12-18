@@ -17,6 +17,7 @@ fun Tag(text: String, color: Color, modifier: Modifier = Modifier) {
         text = text,
         color = color,
         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = MaterialTheme.typography.labelSmall.letterSpacing / 3),
+        // Background is the same colour as the text, but see-through.
         modifier = modifier
             .background(color.copy(alpha = 0.15f), RoundedCornerShape(6.dp))
             .padding(horizontal = 8.dp, vertical = 3.dp),

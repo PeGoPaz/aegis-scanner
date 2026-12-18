@@ -15,12 +15,14 @@ class FindActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // The device's address, from the intent sent by its page.
         val address = intent.getStringExtra(EXTRA_ADDRESS)
         if (address == null) {
             finish()
             return
         }
         val name = intent.getStringExtra(EXTRA_NAME).orEmpty().ifEmpty { "the device" }
+        // Keep the screen on while searching.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent {
             AegisTheme {

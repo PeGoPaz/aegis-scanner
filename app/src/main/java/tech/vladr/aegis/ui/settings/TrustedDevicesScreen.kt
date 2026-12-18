@@ -52,19 +52,23 @@ fun TrustedDevicesScreen(
     onDeviceClick: (Long) -> Unit = {},
     viewModel: TrustedDevicesViewModel = viewModel(factory = TrustedDevicesViewModel.Factory),
 ) {
+    // Trusted and home devices from the database, null while loading.
     val devices by viewModel.devices.collectAsStateWithLifecycle()
+    // Which dialog is open.
     var adding by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Device?>(null) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
+            // Back arrow and title.
             TopAppBar(
                 title = { Text("Trusted devices") },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
+        // The round + button adds a device by its address.
         floatingActionButton = {
             FloatingActionButton(onClick = { adding = true }, containerColor = MaterialTheme.colorScheme.primary) {
                 Icon(Icons.Filled.Add, contentDescription = "Add a device")
@@ -77,6 +81,7 @@ fun TrustedDevicesScreen(
                 EmptyState("No trusted devices yet. Add one with +, or mark a network as trusted or home on its page.")
             } else {
                 LazyColumn {
+                    // One row per device, trusted first, then home.
                     items(list, key = { it.id }) { device ->
                         OwnDeviceRow(
                             device,
@@ -91,6 +96,7 @@ fun TrustedDevicesScreen(
         }
     }
 
+    // Add dialog: saves the device when the address is valid.
     if (adding) {
         AddDeviceDialog(onDone = { result ->
             adding = false
@@ -105,6 +111,7 @@ fun TrustedDevicesScreen(
     }
 }
 
+/** Name, address, status tag and a three-dot menu. */
 @Composable
 private fun OwnDeviceRow(device: Device, onOpen: () -> Unit, onRename: () -> Unit, onForget: () -> Unit, onDelete: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -116,6 +123,7 @@ private fun OwnDeviceRow(device: Device, onOpen: () -> Unit, onRename: () -> Uni
                 StatusTag(device.status)
                 Box {
                     IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
+                    // Rename, "Not mine" (back to unknown), Delete.
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(text = { Text("Rename") }, onClick = { menuOpen = false; onRename() })
                         DropdownMenuItem(text = { Text("Not mine") }, onClick = { menuOpen = false; onForget() })
@@ -135,6 +143,7 @@ private fun AddDeviceDialog(onDone: (Triple<String, String, DeviceStatus>?) -> U
     var address by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var status by remember { mutableStateOf(DeviceStatus.TRUSTED) }
+    // Checked on every key press; Add stays off until the address is valid.
     val valid = isMacAddress(address)
     AlertDialog(
         onDismissRequest = { onDone(null) },
@@ -146,11 +155,13 @@ private fun AddDeviceDialog(onDone: (Triple<String, String, DeviceStatus>?) -> U
                     onValueChange = { address = it },
                     label = { Text("MAC address or BSSID") },
                     placeholder = { Text("AC:F8:CC:05:0F:A8") },
+                    // Red field and a hint while the address is wrong.
                     isError = address.isNotEmpty() && !valid,
                     supportingText = { if (address.isNotEmpty() && !valid) Text("Six pairs of hex digits, like AC:F8:CC:05:0F:A8") },
                     singleLine = true,
                 )
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
+                // Trusted or Home chips.
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = status == DeviceStatus.TRUSTED, onClick = { status = DeviceStatus.TRUSTED }, label = { Text("Trusted") })
                     FilterChip(selected = status == DeviceStatus.HOME, onClick = { status = DeviceStatus.HOME }, label = { Text("Home") })
@@ -162,6 +173,7 @@ private fun AddDeviceDialog(onDone: (Triple<String, String, DeviceStatus>?) -> U
     )
 }
 
+/** A dialog to rename a device. */
 @Composable
 private fun NameDialog(title: String, current: String, onDone: (String?) -> Unit) {
     var text by remember { mutableStateOf(current) }

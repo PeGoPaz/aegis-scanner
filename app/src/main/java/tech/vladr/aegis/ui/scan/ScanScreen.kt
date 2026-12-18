@@ -70,7 +70,7 @@ import tech.vladr.aegis.ui.components.Tag
 import tech.vladr.aegis.ui.theme.Suspicious
 import tech.vladr.aegis.ui.theme.Warning
 
-/** Location for Wi-Fi, "nearby devices" for Bluetooth. */
+/** The permissions a scan needs: location for Wi-Fi, "nearby devices" for Bluetooth, notifications. */
 private val SCAN_PERMISSIONS = listOfNotNull(
     Manifest.permission.ACCESS_FINE_LOCATION,
     Manifest.permission.ACCESS_COARSE_LOCATION,
@@ -81,9 +81,12 @@ private val SCAN_PERMISSIONS = listOfNotNull(
 /** Networks from the latest scan, strongest signal first, and the button that scans. */
 @Composable
 fun ScanScreen(onDeviceClick: (Long) -> Unit = {}, viewModel: ScanViewModel = viewModel(factory = ScanViewModel.Factory)) {
+    // Everything the screen shows comes from the ViewModel; it redraws when this changes.
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // A warning to show, like "location is off".
     var problem by remember { mutableStateOf<String?>(null) }
+    // So the permission dialog is shown only once.
     var askedOnce by remember { mutableStateOf(false) }
 
     // Scans only when Android will return networks: with the permission, and with location on.
@@ -103,6 +106,7 @@ fun ScanScreen(onDeviceClick: (Long) -> Unit = {}, viewModel: ScanViewModel = vi
         scanIfAllowed(askIfNeeded = { problem = NO_PERMISSION })
     }
 
+    // What the Scan button does.
     fun startScan() {
         // Asked together, once each: Android stops showing a dialog the user has turned down twice.
         val missing = SCAN_PERMISSIONS.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
@@ -114,18 +118,23 @@ fun ScanScreen(onDeviceClick: (Long) -> Unit = {}, viewModel: ScanViewModel = vi
         }
     }
 
+    // Top to bottom: title, info lines, Trip mode, the list, the Scan button.
     Column(Modifier.fillMaxSize()) {
+        // "Live Scan" and how many things the last scan found.
         ScreenTitle(
             title = "Live Scan",
             subtitle = if (state.lastScanAt == null) "No scan yet" else "${state.networks.size} networks, ${state.bluetooth.size} Bluetooth devices nearby",
         )
+        // Teal line: when the last scan was and how exact the location was.
         state.lastScanAt?.let { at ->
             val place = state.fix?.let { fix -> fix.accuracyMetres?.let { "location ±${it.roundToInt()} m" } ?: "location found" }
                 ?: "no location fix, saved without a place"
             InfoLine("Last scan at ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(at))} · $place")
         }
+        // Yellow warning, for example no permission or old results.
         (problem ?: state.notice)?.let { message ->
             InfoLine(message, color = Warning)
+            // Button that opens Android's location settings.
             if (problem == LOCATION_OFF) {
                 TextButton(
                     onClick = { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
@@ -133,26 +142,34 @@ fun ScanScreen(onDeviceClick: (Long) -> Unit = {}, viewModel: ScanViewModel = vi
                 ) { Text("Turn on location") }
             }
         }
+        // Yellow warning when Bluetooth is off or not allowed.
         state.bluetoothNotice?.let { InfoLine(it, color = Warning) }
+        // Trip mode switch; it asks for location first if needed.
         TripRow(state.trip, state.tripEvery) { on ->
             if (on && !hasLocationPermission(context)) askPermission.launch(SCAN_PERMISSIONS) else viewModel.setTripMode(on)
         }
+        // The list takes all the space between Trip mode and the button.
         Box(Modifier.weight(1f)) {
+            // Nothing found yet: a grey hint in the middle.
             if (state.networks.isEmpty() && state.bluetooth.isEmpty()) {
                 EmptyState(
                     if (state.lastScanAt == null) "Press Scan to see the Wi-Fi networks and Bluetooth devices around you." else "Nothing found.",
                 )
             } else {
+                // LazyColumn only draws the rows that are on screen.
                 LazyColumn {
+                    // Bluetooth devices first (trackers at the top), then Wi-Fi.
                     if (state.bluetooth.isNotEmpty()) {
                         item(key = "bluetooth") { SectionTitle("Bluetooth") }
                         items(state.bluetooth, key = { "ble-${it.address}" }) { heard ->
+                            // Saved in the database? Then the row can be tapped to open its page.
                             val device = state.known[heard.address]
                             BluetoothRow(heard, modifier = if (device != null) Modifier.clickable { onDeviceClick(device.id) } else Modifier)
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
                         }
                         item(key = "wifi") { SectionTitle("Wi-Fi") }
                     }
+                    // One row per Wi-Fi network, strongest first.
                     items(state.networks, key = { it.bssid }) { network ->
                         val device = state.known[network.bssid]
                         NetworkRow(
@@ -166,6 +183,7 @@ fun ScanScreen(onDeviceClick: (Long) -> Unit = {}, viewModel: ScanViewModel = vi
                 }
             }
         }
+        // The big teal Scan button; greyed out while a scan runs.
         Button(
             onClick = ::startScan,
             enabled = !state.scanning,
@@ -173,6 +191,7 @@ fun ScanScreen(onDeviceClick: (Long) -> Unit = {}, viewModel: ScanViewModel = vi
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
             modifier = Modifier.fillMaxWidth().padding(16.dp),
         ) {
+            // Spinner while scanning, magnifier icon otherwise.
             if (state.scanning) {
                 CircularProgressIndicator(Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
             } else {
@@ -186,6 +205,7 @@ fun ScanScreen(onDeviceClick: (Long) -> Unit = {}, viewModel: ScanViewModel = vi
 /** The Trip mode switch, and what it is doing now. */
 @Composable
 private fun TripRow(trip: Trip, every: TripEvery, onChange: (Boolean) -> Unit) {
+    // The grey line under "Trip mode" says what it is doing right now.
     val detail = when (trip) {
         Trip.OFF -> "Scans by itself ${every.words} while you walk"
         Trip.WAITING -> "Feeling for movement..."
@@ -193,6 +213,7 @@ private fun TripRow(trip: Trip, every: TripEvery, onChange: (Boolean) -> Unit) {
         Trip.WALKING -> "Walking: scanning ${every.words}"
         Trip.NO_SENSOR -> "This phone has no accelerometer"
     }
+    // ListItem gives a title, a line under it and the switch on the right.
     ListItem(
         headlineContent = { Text("Trip mode") },
         supportingContent = { Text(detail) },
@@ -201,6 +222,7 @@ private fun TripRow(trip: Trip, every: TripEvery, onChange: (Boolean) -> Unit) {
     )
 }
 
+/** A line of text in a rounded box: teal for info, yellow for warnings. */
 @Composable
 private fun InfoLine(text: String, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary) {
     Text(
@@ -223,6 +245,7 @@ fun NetworkRow(network: WifiNetwork, modifier: Modifier = Modifier, status: Devi
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        // Icon on the left: yellow warning for open or WEP, grey lock otherwise.
         Box(
             Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center,
@@ -233,6 +256,7 @@ fun NetworkRow(network: WifiNetwork, modifier: Modifier = Modifier, status: Devi
                 tint = if (network.security.isUnsafe) Warning else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        // Middle: the name with its tags, then the grey details line.
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -242,7 +266,9 @@ fun NetworkRow(network: WifiNetwork, modifier: Modifier = Modifier, status: Devi
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
+                // TRUSTED, HOME or SUSPICIOUS, if you marked it.
                 StatusTag(status)
+                // OPEN or WEP tag for unsafe networks.
                 when (network.security) {
                     Security.OPEN -> Tag("OPEN", Warning)
                     Security.WEP -> Tag("WEP", Suspicious)
@@ -250,6 +276,7 @@ fun NetworkRow(network: WifiNetwork, modifier: Modifier = Modifier, status: Devi
                 }
             }
             Text(
+                // Details line: BSSID, "private MAC", protection and band, joined with dots.
                 listOfNotNull(
                     network.bssid.uppercase(),
                     "private MAC".takeIf { isPrivateAddress(network.bssid) },
@@ -260,6 +287,7 @@ fun NetworkRow(network: WifiNetwork, modifier: Modifier = Modifier, status: Devi
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        // Right side: signal bars and the dBm number.
         Column(horizontalAlignment = Alignment.End) {
             SignalBars(network.rssi)
             Text("${network.rssi} dBm", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -280,12 +308,14 @@ private fun SectionTitle(text: String) {
 /** One Bluetooth device. */
 @Composable
 fun BluetoothRow(device: BleDevice, modifier: Modifier = Modifier) {
+    // Set when the advertisement matched a known tracker (Trackers.kt).
     val tracker = device.tracker
     Row(
         modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        // Pin icon for trackers (yellow when away from the owner), info icon for others.
         Box(
             Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center,
@@ -296,6 +326,7 @@ fun BluetoothRow(device: BleDevice, modifier: Modifier = Modifier) {
                 tint = if (tracker?.separated == true) Warning else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        // Middle: the name, or the tracker type when it has no name.
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -305,6 +336,7 @@ fun BluetoothRow(device: BleDevice, modifier: Modifier = Modifier) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
+                // AirTags say in their message when they are away from their owner.
                 if (tracker?.separated == true) Tag("AWAY FROM OWNER", Warning)
             }
             Text(
@@ -313,6 +345,7 @@ fun BluetoothRow(device: BleDevice, modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        // Right side: signal bars and the dBm number.
         Column(horizontalAlignment = Alignment.End) {
             SignalBars(device.rssi)
             Text("${device.rssi} dBm", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -320,6 +353,7 @@ fun BluetoothRow(device: BleDevice, modifier: Modifier = Modifier) {
     }
 }
 
+/** The protection as written in the details line. */
 fun securityLabel(security: Security): String = when (security) {
     Security.OPEN -> "open"
     Security.OWE -> "Enhanced Open"
@@ -327,17 +361,21 @@ fun securityLabel(security: Security): String = when (security) {
     else -> security.name
 }
 
+/** The Wi-Fi band, from the channel frequency. */
 private fun band(frequencyMhz: Int): String = when {
     frequencyMhz >= 5925 -> "6 GHz"
     frequencyMhz >= 5000 -> "5 GHz"
     else -> "2.4 GHz"
 }
 
+// Texts of the yellow warnings.
 private const val LOCATION_OFF = "Location is off. Android returns no Wi-Fi networks while it is."
 private const val NO_PERMISSION = "Aegis needs the precise location permission: Android shows Wi-Fi networks only to apps that have it."
 
+/** Has the user allowed precise location? */
 private fun hasLocationPermission(context: Context) =
     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+/** Is location turned on in the phone's settings? */
 private fun isLocationOn(context: Context) =
     context.getSystemService(LocationManager::class.java).isLocationEnabled

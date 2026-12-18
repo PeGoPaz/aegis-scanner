@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 /** The four screens of the bottom bar, in the order the mockups show them. */
 enum class Tab(val route: String, val label: String, val icon: ImageVector) {
+    // route is the name NavHost uses; label and icon are shown in the bar.
     Map("map", "Map", Icons.Filled.Place),
     Scan("scan", "Scan", Icons.Filled.Search),
     Alerts("alerts", "Alerts", Icons.Filled.Notifications),

@@ -30,16 +30,24 @@ import tech.vladr.aegis.ui.components.statusColor
 /** The home screen: your route and the devices along it. */
 @Composable
 fun MapScreen(onDeviceClick: (Long) -> Unit = {}, viewModel: MapViewModel = viewModel(factory = MapViewModel.Factory)) {
+    // Route, markers and filters from MapViewModel.
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
+        // Shield and "AEGIS" at the top.
         AegisHeader()
+        // Nothing saved with a location yet: a hint instead of an empty map.
         if (state.loaded && !state.anything) {
             EmptyState("Your route and the devices along it will appear here after your first scan with location on.")
         } else {
+            // Two rows of chips: kind of device and time period.
             Filters(state.filter, viewModel::showKind, viewModel::showPeriod)
+            // The map, with two boxes drawn on top of it.
             Box(Modifier.fillMaxSize()) {
+                // The real map (MapLibreView.kt).
                 MapLibreView(state, onDeviceClick, Modifier.fillMaxSize())
+                // Colour legend, top left.
                 Legend(Modifier.align(Alignment.TopStart).padding(12.dp))
+                // Counter, top right: how many devices and how many are unsafe.
                 Text(
                     if (state.markers.isEmpty()) "Nothing for these filters" else "${devices(state.markers.size)} · ${state.markers.count { it.unsafe }} unsafe",
                     style = MaterialTheme.typography.bodyMedium,
@@ -66,6 +74,7 @@ private fun Filters(filter: MapFilter, onKind: (KindFilter) -> Unit, onPeriod: (
     }
 }
 
+/** One row of chips that scrolls sideways; the chosen one is highlighted. */
 @Composable
 private fun <T> ChipRow(options: List<T>, chosen: T, label: (T) -> String, onChoose: (T) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -84,6 +93,7 @@ private fun Legend(modifier: Modifier = Modifier) {
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        // A coloured dot and a word for each status.
         listOf(DeviceStatus.TRUSTED to "Trusted", DeviceStatus.HOME to "Home", DeviceStatus.UNKNOWN to "Unknown", DeviceStatus.SUSPICIOUS to "Suspicious")
             .forEach { (status, label) ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
