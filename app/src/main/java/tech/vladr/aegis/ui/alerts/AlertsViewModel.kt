@@ -17,9 +17,11 @@ import tech.vladr.aegis.data.AlertWithDevice
 /** null until the database has answered, so the screen does not flash "No alerts" first. */
 class AlertsViewModel(private val repository: AegisRepository) : ViewModel() {
     val alerts: StateFlow<List<AlertWithDevice>?> = repository.activeAlerts()
+        // Makes the type nullable so the start value can be null.
         .map<List<AlertWithDevice>, List<AlertWithDevice>?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Marks the alert as dismissed; the list updates by itself through the Flow. */
     fun dismiss(alertId: Long) = viewModelScope.launch { repository.dismissAlert(alertId) }
 
     companion object {

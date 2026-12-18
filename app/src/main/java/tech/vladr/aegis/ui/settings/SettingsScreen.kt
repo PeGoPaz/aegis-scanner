@@ -45,12 +45,15 @@ import tech.vladr.aegis.ui.theme.Suspicious
 /** How Aegis scans, the way to your own devices, and wiping what it saved. */
 @Composable
 fun SettingsScreen(onTrustedDevices: () -> Unit, viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)) {
+    // The current settings, from DataStore.
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    // Is the "Delete everything?" dialog open?
     var confirmDelete by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // Android 13 and later ask before an app may notify.
     val askToNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
+    // Turning notifications on also asks Android for the permission if needed.
     fun setFollowingNotifications(on: Boolean) {
         viewModel.setFollowingNotifications(on)
         if (on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -60,10 +63,13 @@ fun SettingsScreen(onTrustedDevices: () -> Unit, viewModel: SettingsViewModel = 
         }
     }
 
+    // The list of settings; it scrolls.
     Column(Modifier.verticalScroll(rememberScrollState())) {
         ScreenTitle("Settings")
+        // Opens the Trusted devices screen.
         Entry("Trusted devices", "Your own devices and networks, which never trigger alerts", onClick = onTrustedDevices)
         Divider()
+        // Each Toggle is a switch that saves its value straight away.
         Toggle("Show hidden networks", "List networks that do not broadcast their name", settings.showHiddenNetworks, viewModel::setShowHiddenNetworks)
         Toggle(
             "Save scans without a location",
@@ -78,15 +84,21 @@ fun SettingsScreen(onTrustedDevices: () -> Unit, viewModel: SettingsViewModel = 
             settings.followingNotifications,
             ::setFollowingNotifications,
         )
+        // High, Normal or Low (Sensitivity.kt).
         Chooser("Following sensitivity", Sensitivity.entries, settings.followingSensitivity, { it.label }, { it.explanation }, viewModel::setFollowingSensitivity)
+        // 1, 2 or 5 minutes (TripEvery.kt).
         Chooser("Trip mode scans", TripEvery.entries, settings.tripEvery, { it.label }, { it.explanation }, viewModel::setTripEvery)
+        // Implicit intent to Android's Wi-Fi settings.
         Entry("Wi-Fi settings", "Android's own: join, leave or forget networks", onClick = { openWifiSettings(context) })
         Divider()
+        // In red, and it asks first in a dialog.
         Entry("Delete everything", "Every network, sighting and alert Aegis has saved", color = Suspicious, onClick = { confirmDelete = true })
         Divider()
+        // The version number comes from the Gradle build.
         Entry("About", "Aegis ${BuildConfig.VERSION_NAME}. Listens only; everything stays on this phone.")
     }
 
+    // The confirm dialog.
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -98,6 +110,7 @@ fun SettingsScreen(onTrustedDevices: () -> Unit, viewModel: SettingsViewModel = 
     }
 }
 
+/** A row with a title and a grey line; it can be tapped when onClick is given. */
 @Composable
 private fun Entry(title: String, detail: String, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onBackground, onClick: (() -> Unit)? = null) {
     ListItem(
@@ -108,6 +121,7 @@ private fun Entry(title: String, detail: String, color: androidx.compose.ui.grap
     )
 }
 
+/** A row with a switch on the right; tapping the row flips it too. */
 @Composable
 private fun Toggle(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     ListItem(
@@ -149,5 +163,6 @@ private fun <T> Chooser(title: String, entries: List<T>, current: T, label: (T) 
     )
 }
 
+/** A thin line between groups of rows. */
 @Composable
 private fun Divider() = HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))

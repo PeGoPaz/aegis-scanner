@@ -27,6 +27,7 @@ fun AegisHeader(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        // Teal rounded square with the shield icon.
         Box(
             modifier = Modifier
                 .size(44.dp)
@@ -40,6 +41,7 @@ fun AegisHeader(modifier: Modifier = Modifier) {
                 modifier = Modifier.size(26.dp),
             )
         }
+        // The app name and the small line under it.
         Column {
             Text("AEGIS", style = MaterialTheme.typography.headlineSmall)
             Text("WIRELESS WATCH", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

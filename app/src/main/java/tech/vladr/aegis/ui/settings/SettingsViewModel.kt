@@ -16,7 +16,9 @@ import tech.vladr.aegis.data.SettingsStore
 import tech.vladr.aegis.detection.Sensitivity
 import tech.vladr.aegis.scan.TripEvery
 
+/** Reads and saves the settings; every setter runs in the background. */
 class SettingsViewModel(private val store: SettingsStore, private val repository: AegisRepository) : ViewModel() {
+    // Default values until DataStore has loaded.
     val settings: StateFlow<Settings> = store.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Settings())
 
     fun setShowHiddenNetworks(value: Boolean) = viewModelScope.launch { store.setShowHiddenNetworks(value) }

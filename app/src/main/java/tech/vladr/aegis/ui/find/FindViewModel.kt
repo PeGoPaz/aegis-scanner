@@ -29,6 +29,7 @@ import tech.vladr.aegis.ble.trendAt
 import tech.vladr.aegis.sensors.Heading
 import tech.vladr.aegis.sensors.HeadingSource
 
+/** What the Find screen shows. */
 data class FindUiState(
     /** The signal now, in dBm, over the last few seconds; null when it has not been heard lately. */
     val level: Int? = null,
@@ -66,6 +67,7 @@ class FindViewModel(
         val sweep: List<Sample> = emptyList(),
     ) {
         fun after(event: Event, now: Long): Search = when (event) {
+            // A new reading: keep the recent ones and add a sample for the arrow.
             is Event.Heard -> copy(
                 readings = keepRecent(readings + event.reading, now),
                 last = event.reading.at,
@@ -85,14 +87,18 @@ class FindViewModel(
     }
 
     val state: StateFlow<FindUiState> =
+        // Three streams merged into one: signal readings, the compass, and a tick every second.
         merge(
             follower.follow(address).map { Event.Heard(it) },
             compass.headings().map { Event.Facing(it) },
             // A tick every second, so that silence shows too.
             ticks(),
         )
+            // runningFold keeps the search so far and updates it with every event.
             .runningFold(Search()) { search, event -> search.after(event, clock()) }
+            // Work out the level, the trend and the bearing for the screen.
             .map { it.toUiState(clock()) }
+            // Errors (no permission, Bluetooth off) become a message on screen.
             .catch { emit(FindUiState(problem = problemOf(it))) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FindUiState())
 

@@ -27,6 +27,7 @@ fun signalLevel(rssi: Int): Int = when {
 fun SignalBars(rssi: Int, modifier: Modifier = Modifier) {
     val level = signalLevel(rssi)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
+        // Bar 1 is short, bar 4 is tall; bars up to the level are teal, the rest grey.
         for (bar in 1..4) {
             Box(
                 Modifier

@@ -75,6 +75,7 @@ fun directionWords(degrees: Float): String {
     }
 }
 
+/** Reads the state from the ViewModel; the FindScreen below draws it (tests call that one directly). */
 @Composable
 fun FindScreen(viewModel: FindViewModel, name: String, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -100,17 +101,21 @@ fun FindScreen(state: FindUiState, name: String, onBack: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            // No permission or Bluetooth off: show only the reason.
             if (state.problem != null) {
                 Text(state.problem, color = Warning, textAlign = TextAlign.Center)
                 return@Column
             }
+            // The round meter with the dBm number.
             Meter(state.level)
+            // "Warmer" or "Colder" under it.
             TrendLine(state)
-            // The arrow needs the compass twice.
+            // The arrow and the "Facing" line only show when the phone has a compass.
             state.heading?.let { heading ->
                 Direction(heading, state.bearing)
                 HeadingLine(heading)
             }
+            // Tips for the user at the bottom.
             Text(
                 "Hold the phone in front of you. Your body blocks the signal from behind, so it is strongest " +
                     "when you face the device. Walk the way of the arrow, and turn round again every few steps.",
@@ -122,7 +127,7 @@ fun FindScreen(state: FindUiState, name: String, onBack: () -> Unit) {
     }
 }
 
-/** Three quarters of a ring. */
+/** The round meter: a 270° arc that fills up as the signal gets stronger. */
 @Composable
 private fun Meter(level: Int?) {
     val track = MaterialTheme.colorScheme.outline
@@ -134,9 +139,11 @@ private fun Meter(level: Int?) {
     ) {
         Canvas(Modifier.fillMaxSize().padding(12.dp)) {
             val stroke = Stroke(width = 18.dp.toPx(), cap = StrokeCap.Round)
+            // Grey arc first, then the teal part on top of it.
             drawArc(track, startAngle = 135f, sweepAngle = 270f, useCenter = false, style = stroke)
             if (level != null) drawArc(fill, startAngle = 135f, sweepAngle = 270f * closeness(level), useCenter = false, style = stroke)
         }
+        // In the middle: the number, "dBm" and the distance in words.
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(level?.toString() ?: "—", style = MaterialTheme.typography.displayMedium)
             Text("dBm", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -145,6 +152,7 @@ private fun Meter(level: Int?) {
     }
 }
 
+/** "Warmer", "Colder" or "About the same": now compared with 4 seconds ago. */
 @Composable
 private fun TrendLine(state: FindUiState) {
     val (text, colour) = when {
@@ -161,6 +169,7 @@ private fun TrendLine(state: FindUiState) {
 /** An arrow to where the signal was strongest, turned as the phone turns. */
 @Composable
 private fun Direction(heading: Heading, bearing: Bearing?) {
+    // No direction yet: ask the user to turn round slowly.
     if (bearing == null) {
         Text(
             "Turn slowly on the spot, all the way round, to see which way it is.",
@@ -169,6 +178,7 @@ private fun Direction(heading: Heading, bearing: Bearing?) {
         )
         return
     }
+    // How far to turn from where the phone faces to where the signal was strongest.
     val angle = turn(heading.degrees, bearing.degrees)
     val colour = MaterialTheme.colorScheme.primary
     val words = directionWords(angle)
@@ -176,6 +186,7 @@ private fun Direction(heading: Heading, bearing: Bearing?) {
         Canvas(
             Modifier
                 .size(88.dp)
+                // Rotating the canvas turns the arrow.
                 .rotate(angle)
                 .semantics { contentDescription = "Strongest signal: $words" },
         ) {
@@ -198,6 +209,7 @@ private fun Direction(heading: Heading, bearing: Bearing?) {
     }
 }
 
+/** Which way the phone faces, and a hint when the compass is unsure. */
 @Composable
 private fun HeadingLine(heading: Heading) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {

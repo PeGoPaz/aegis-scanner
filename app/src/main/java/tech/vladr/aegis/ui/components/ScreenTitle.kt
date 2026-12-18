@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 fun ScreenTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = null) {
     Column(modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
         Text(title, style = MaterialTheme.typography.titleLarge)
+        // The grey line under the title, only when there is one.
         if (subtitle != null) {
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
