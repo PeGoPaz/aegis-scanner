@@ -377,6 +377,26 @@ scrcpy                      # mirror the phone screen
 
 GitHub Actions builds the APK, runs the JVM tests and lint, runs the database tests on an Android emulator, and keeps the debug APK as a download on each run. Screenshots are compared only locally: text is drawn slightly differently on macOS and Linux.
 
+**Signed release**
+
+The `Release` workflow builds a signed release APK when a tag matching `versionName` is pushed (`v0.3.0`), or by hand from the Actions tab, and keeps it as a download on the run. It reads the key from four repository secrets:
+
+| Secret | Value |
+|---|---|
+| `AEGIS_KEYSTORE_BASE64` | The keystore file, base64-encoded |
+| `AEGIS_KEYSTORE_PASSWORD` | The keystore's password |
+| `AEGIS_KEY_ALIAS` | The key's name in the keystore |
+| `AEGIS_KEY_PASSWORD` | The key's password; the same as the keystore's for a PKCS12 keystore, which `keytool` makes by default |
+
+```bash
+# Once, on your own computer, outside the repository. Keep a backup:
+# Android accepts an update only if it is signed with the same key.
+keytool -genkeypair -keystore aegis.keystore -alias aegis -keyalg RSA -keysize 4096 -validity 10000
+base64 < aegis.keystore | gh secret set AEGIS_KEYSTORE_BASE64 --repo PeGoPaz/Android-Project-3137418
+```
+
+Without the key, `./gradlew assembleRelease` still works and leaves the APK unsigned.
+
 ---
 
 ## Project structure
