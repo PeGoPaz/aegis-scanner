@@ -1,0 +1,62 @@
+name: Release
+
+# Builds the signed release APK, for a version tag (v0.3.0) or by hand from the Actions tab.
+# It publishes nothing: the APK is kept as a download on the run.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signed-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the tag matches versionName
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but versionName is $version"
+            exit 1
+          fi
+      # The key lives only in GitHub Secrets; it is written outside the checkout for this run.
+      - name: Read the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.AEGIS_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.AEGIS_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.AEGIS_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.AEGIS_KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret AEGIS_$name is not set, see Signed release in the README"
+              exit 1
+            fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aegis.keystore"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build the release APK
+        env:
+          AEGIS_KEYSTORE_FILE: ${{ runner.temp }}/aegis.keystore
+          AEGIS_KEYSTORE_PASSWORD: ${{ secrets.AEGIS_KEYSTORE_PASSWORD }}
+          AEGIS_KEY_ALIAS: ${{ secrets.AEGIS_KEY_ALIAS }}
+          AEGIS_KEY_PASSWORD: ${{ secrets.AEGIS_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
+      # Fails if the APK is not signed, and prints the certificate's fingerprint to compare between releases.
+      - name: Check the signature
+        run: |
+          build_tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$build_tools/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aegis-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error

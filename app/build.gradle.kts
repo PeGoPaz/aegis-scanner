@@ -7,6 +7,9 @@ plugins {
     alias(libs.plugins.kover)
 }
 
+// Where the signing key is. Only the release workflow sets it; without it the release APK is left unsigned.
+val keystorePath = System.getenv("AEGIS_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "tech.vladr.aegis"
     // The newest Android APIs to compile against; the AndroidX libraries ask for 37.
@@ -23,9 +26,21 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("AEGIS_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("AEGIS_KEY_ALIAS")
+                keyPassword = System.getenv("AEGIS_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

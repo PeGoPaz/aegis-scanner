@@ -9,6 +9,11 @@ local.properties
 *.apk
 *.aab
 
+# Signing keys
+*.jks
+*.keystore
+*.p12
+
 # IDEs
 .idea/
 *.iml
