@@ -16,6 +16,11 @@
     <!-- A notification when a device starts following you (v2); asked for on Android 13 and later. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Trip mode with the screen off (v3): a visible foreground service, which keeps the phone awake between scans. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <uses-feature android:name="android.hardware.wifi" android:required="true" />
     <!-- Wi-Fi scanning still works on a phone without Bluetooth LE. -->
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
@@ -50,6 +55,12 @@
         <activity
             android:name=".ui.find.FindActivity"
             android:exported="false" />
+
+        <!-- Trip mode with the screen off; started by the Trip mode switch, stopped by it or its notification. -->
+        <service
+            android:name=".scan.TripService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
     </application>
 
 </manifest>

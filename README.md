@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/PeGoPaz/aegis-scanner/actions/workflows/android.yml"><img alt="Build" src="https://github.com/PeGoPaz/aegis-scanner/actions/workflows/android.yml/badge.svg"></a>
-  <img alt="Status" src="https://img.shields.io/badge/status-v2%20(0.2.0)%20Bluetooth%20and%20trackers-2dd4bf">
+  <img alt="Status" src="https://img.shields.io/badge/status-v3%20(0.3.0)%20Trip%20mode-2dd4bf">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Android%2012%2B-3ddc84">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7f52ff">
   <img alt="No Google Play Services" src="https://img.shields.io/badge/Google%20Play%20Services-not%20required-lightgrey">
@@ -52,6 +52,8 @@
 **v1 works: Wi-Fi networks.** Scan by button, every scan saved with the phone's GPS location, the map of your route and the networks along it, a page per network with its history and status, alerts for open and WEP networks, trusted devices and settings. Tested on a OnePlus 8T (Android 14).
 
 **v2 (version 0.2.0) works: Bluetooth and trackers.** Live Scan listens for Bluetooth LE devices alongside Wi-Fi, recognises AirTags and other Find My accessories, Google Find My Device trackers, Samsung SmartTags, Tile, Chipolo and Pebblebee from what they broadcast, and raises a "following you" alert when one keeps turning up where you go. The rules are tested on the JVM and the database on an emulator in CI; it has not met a real tracker on the phone yet. A Find screen walks you to one device: its signal getting warmer or colder, and a compass arrow to where it is strongest. A notification says when a device starts following you, Settings chooses how readily, each device's page charts its signal, and the map filters by kind of device and by day.
+
+**v3 (version 0.3.0) is under way: Trip mode.** Live Scan scans by itself while the accelerometer says you are walking, every 1, 2 or 5 minutes, also with the screen off: a foreground service keeps it going, with a notification that can stop it, and Live Scan shows the battery it uses per hour. Offline map tiles and tuning the scan timing from real walks are still to do.
 
 Everything marked *planned* may still change.
 
@@ -120,8 +122,9 @@ Every device gets a status and a colour on the map:
 
 - [x] Trip mode on Live Scan: scans by itself every minute while you walk (accelerometer)
 - [x] Choose in Settings how often Trip mode scans: every 1, 2 or 5 minutes
-- [ ] Trip mode in the background, as a foreground service
-- [ ] Measure battery use per hour and tune scan timing
+- [x] Trip mode with the screen off, as a foreground service with its own notification and a Stop button
+- [x] Measure the battery Trip mode uses per hour, on Live Scan and in its notification
+- [ ] Tune the scan timing from real walks (needs the phone and a few walks)
 - [ ] Offline map tiles, so the app needs no network at all
 
 ### Decided against
@@ -195,12 +198,12 @@ Constant scanning would drain the battery. Android also does not allow it:
 | Wi-Fi, background | 1 scan per 30 minutes **for all background apps together** |
 | Bluetooth LE | Limited number of scan starts in a short period; low-power scan mode available |
 
-So Aegis will:
+So Aegis:
 
-- scan when you press **Scan**;
-- in **Trip mode**, scan only while the accelerometer says you are moving, inside a visible foreground service;
-- keep Bluetooth scans short: 10 seconds in low-latency mode per scan, long enough to catch an AirTag that advertises every two seconds, and on the Find screen only while it is open;
-- never run a hidden, always-on background scan.
+- scans when you press **Scan**;
+- in **Trip mode**, scans only while the accelerometer says you are moving, inside a visible foreground service. It keeps the phone awake between scans (for six hours at most), and Live Scan and the notification show the battery it has used, per hour, once a quarter of an hour has passed off the charger;
+- keeps Bluetooth scans short: 10 seconds in low-latency mode per scan, long enough to catch an AirTag that advertises every two seconds, and on the Find screen only while it is open;
+- never runs a hidden, always-on background scan.
 
 > **Dev tip:** Wi-Fi scan throttling can be switched off for local testing in *Developer options → Networking → Wi-Fi scan throttling*.
 
@@ -218,10 +221,10 @@ So Aegis will:
 | Settings | **Jetpack DataStore** | |
 | Location | Android platform `LocationManager` | No Google Play Services, so it also runs on de-Googled Android |
 | Sensors | Android `SensorManager` | Accelerometer, magnetometer (rotation vector) |
-| Background work | Foreground service (Trip mode), WorkManager | |
+| Background work | Foreground service (Trip mode) | Started by the switch on Live Scan, stopped by it or by its notification |
 | Build | Gradle (Kotlin DSL) | |
 | SDK | `minSdk 31` (Android 12), `targetSdk` / `compileSdk 37` | Android 12+ has the modern Bluetooth permission model |
-| Tests | JUnit on the JVM for the rules and view models; Robolectric for the scanners, sensors, notifications and settings; Roborazzi screenshot tests of the screens; instrumented tests for the database | CI runs the JVM tests and lint, and the database tests on an emulator, on every push; Kover measures line coverage (72%) and fails below 65% |
+| Tests | JUnit on the JVM for the rules and view models; Robolectric for the scanners, sensors, notifications, settings and the Trip mode service; Roborazzi screenshot tests of the screens; instrumented tests for the database | CI runs the JVM tests and lint, and the database tests on an emulator, on every push; Kover measures line coverage (72%) and fails below 65% |
 | Editor | Neovim (LazyVim) + Gradle CLI | Android Studio is optional |
 
 ---
@@ -289,18 +292,19 @@ The schema of each version is kept in `app/schemas/`; version 2 added the tracke
 
 ## Permissions
 
-Location and nearby devices are asked for the first time you press Scan; the permissions marked v2 and v3 are not in the app yet. Without the nearby devices permission, Wi-Fi scanning works as before and Live Scan says why there are no Bluetooth results.
+Location, nearby devices and notifications are asked for the first time you press Scan. Without the nearby devices permission, Wi-Fi scanning works as before and Live Scan says why there are no Bluetooth results.
 
 | Permission | Why |
 |---|---|
 | `ACCESS_FINE_LOCATION` | GPS location for every scan. Android also requires it to read Wi-Fi scan results, even on Android 13+. |
 | `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` | Start Wi-Fi scans and read the results |
 | `BLUETOOTH_SCAN` | Bluetooth LE scanning ("nearby devices"). Declared **without** `neverForLocation`: Aegis does link devices to places, and that flag would also filter some Bluetooth beacons out of the results. |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` *(v3)* | Trip mode runs as a visible foreground service |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | Trip mode runs as a visible foreground service, so it goes on with the screen off |
+| `WAKE_LOCK` | Keeps the phone awake between Trip mode's scans, which a sleeping phone would skip |
 | `POST_NOTIFICATIONS` | A notification when a device starts following you. Asked for on Android 13 and later, with the scan permissions or when the setting is turned on; without it the alert is still in the app. |
 | `INTERNET` | Map tiles only |
 
-Android also requires **Location services to be switched on** to return Wi-Fi scan results. The plan is to avoid `ACCESS_BACKGROUND_LOCATION` by running Trip mode as a foreground service that the user starts.
+Android also requires **Location services to be switched on** to return Wi-Fi scan results. Trip mode does without `ACCESS_BACKGROUND_LOCATION`: it runs as a foreground service that you start from the screen.
 
 ---
 
@@ -391,7 +395,8 @@ app/src/main/java/tech/vladr/aegis/
 ├── ui/                   Compose screens, one folder each: map, scan, alerts, settings,
 │                         detail (Device Detail) and find (the search for one device), each
 │                         its own activity; theme and shared components
-├── scan/                 the Wi-Fi scanner, how a network's security is read, private addresses
+├── scan/                 the Wi-Fi scanner, how a network's security is read, private addresses;
+│                         one scan at a time, and Trip mode with its foreground service
 ├── ble/                  the Bluetooth LE scanner, how trackers are recognised, and the
 │                         signal maths of finding one: warmer or colder, and which way
 ├── sensors/              the GPS location and the compass
