@@ -4,11 +4,18 @@ import android.app.Application
 import android.hardware.display.DisplayManager
 import android.view.Display
 import android.view.Surface
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.MainScope
 import tech.vladr.aegis.ble.BleScanner
 import tech.vladr.aegis.data.AegisDatabase
 import tech.vladr.aegis.data.AegisRepository
 import tech.vladr.aegis.data.SettingsStore
 import tech.vladr.aegis.notify.FollowingNotifier
+import tech.vladr.aegis.scan.BackgroundTrip
+import tech.vladr.aegis.scan.LiveScan
+import tech.vladr.aegis.scan.PhoneBattery
+import tech.vladr.aegis.scan.TripControl
+import tech.vladr.aegis.scan.TripMode
 import tech.vladr.aegis.scan.WifiScanner
 import tech.vladr.aegis.sensors.Compass
 import tech.vladr.aegis.sensors.Locator
@@ -32,4 +39,10 @@ class AegisApplication : Application() {
     }
     // Settings saved with DataStore.
     val settings: SettingsStore by lazy { SettingsStore(this) }
+    // Where scans and Trip mode run: for as long as the app does, not as long as a screen.
+    val scope: CoroutineScope by lazy { MainScope() }
+    // One scan at a time, from the Scan button or Trip mode; Live Scan shows the latest.
+    val liveScan: LiveScan by lazy { LiveScan(scanner, locator, repository, settings, scope, bluetooth = bluetooth) }
+    // Trip mode, kept going with the screen off by TripService.
+    val trip: TripControl by lazy { BackgroundTrip(this, TripMode(motion, settings, scope, PhoneBattery(this)) { liveScan.scan() }) }
 }

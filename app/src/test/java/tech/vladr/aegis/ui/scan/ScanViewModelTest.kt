@@ -34,6 +34,7 @@ import tech.vladr.aegis.data.SettingsSource
 import tech.vladr.aegis.detection.Sensitivity
 import tech.vladr.aegis.scan.NetworkScanner
 import tech.vladr.aegis.scan.ScanOutcome
+import tech.vladr.aegis.scan.Trip
 import tech.vladr.aegis.scan.TripEvery
 import tech.vladr.aegis.scan.WifiNetwork
 import tech.vladr.aegis.sensors.Fix
@@ -278,7 +279,7 @@ class ScanViewModelTest {
     }
 
     @Test
-    fun leavingTheScreenStopsTripMode() = runTest {
+    fun leavingTheScreenKeepsTripModeScanning() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         val vm = viewModel(motion = MotionSource { MutableStateFlow(true) })
         val screen = launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
@@ -288,7 +289,9 @@ class ScanViewModelTest {
         screen.cancel()
         advanceTimeBy(5 * TripEvery.ONE_MINUTE.ms)
         runCurrent()
-        assertEquals(1, store.saves.size)
+        // One scan when it went on, then one a minute: it does not wait for the screen.
+        assertEquals(6, store.saves.size)
+        vm.setTripMode(false)
     }
 
     @Test
@@ -306,5 +309,7 @@ class ScanViewModelTest {
         advanceTimeBy(TripEvery.ONE_MINUTE.ms)
         runCurrent()
         assertEquals(2, store.saves.size)
+        // Off, or the test would wait for it to end.
+        vm.setTripMode(false)
     }
 }

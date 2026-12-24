@@ -58,7 +58,11 @@ import kotlin.math.roundToInt
 import tech.vladr.aegis.ble.BleDevice
 import tech.vladr.aegis.data.DeviceStatus
 import tech.vladr.aegis.data.Security
+import tech.vladr.aegis.scan.BatteryUse
+import tech.vladr.aegis.scan.Trip
 import tech.vladr.aegis.scan.TripEvery
+import tech.vladr.aegis.scan.batteryWords
+import tech.vladr.aegis.scan.tripWords
 import tech.vladr.aegis.scan.WifiNetwork
 import tech.vladr.aegis.scan.isPrivateAddress
 import tech.vladr.aegis.scan.isUnsafe
@@ -145,7 +149,7 @@ fun ScanScreen(onDeviceClick: (Long) -> Unit = {}, viewModel: ScanViewModel = vi
         // Yellow warning when Bluetooth is off or not allowed.
         state.bluetoothNotice?.let { InfoLine(it, color = Warning) }
         // Trip mode switch; it asks for location first if needed.
-        TripRow(state.trip, state.tripEvery) { on ->
+        TripRow(state.trip, state.tripEvery, state.battery) { on ->
             if (on && !hasLocationPermission(context)) askPermission.launch(SCAN_PERMISSIONS) else viewModel.setTripMode(on)
         }
         // The list takes all the space between Trip mode and the button.
@@ -204,15 +208,9 @@ fun ScanScreen(onDeviceClick: (Long) -> Unit = {}, viewModel: ScanViewModel = vi
 
 /** The Trip mode switch, and what it is doing now. */
 @Composable
-private fun TripRow(trip: Trip, every: TripEvery, onChange: (Boolean) -> Unit) {
-    // The grey line under "Trip mode" says what it is doing right now.
-    val detail = when (trip) {
-        Trip.OFF -> "Scans by itself ${every.words} while you walk"
-        Trip.WAITING -> "Feeling for movement..."
-        Trip.STILL -> "Still: waiting until you walk"
-        Trip.WALKING -> "Walking: scanning ${every.words}"
-        Trip.NO_SENSOR -> "This phone has no accelerometer"
-    }
+private fun TripRow(trip: Trip, every: TripEvery, battery: BatteryUse?, onChange: (Boolean) -> Unit) {
+    // The grey line under "Trip mode" says what it is doing right now, and the battery it has used.
+    val detail = listOfNotNull(tripWords(trip, every), battery?.takeIf { trip != Trip.OFF }?.let(::batteryWords)).joinToString("\n")
     // ListItem gives a title, a line under it and the switch on the right.
     ListItem(
         headlineContent = { Text("Trip mode") },
