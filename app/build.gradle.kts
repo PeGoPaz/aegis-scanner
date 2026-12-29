@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.room)
     alias(libs.plugins.roborazzi)
     alias(libs.plugins.kover)
+    alias(libs.plugins.detekt)
 }
 
 // Where the signing key is. Only the release workflow sets it; without it the release APK is left unsigned.
@@ -123,4 +124,16 @@ kover {
             }
         }
     }
+}
+
+detekt {
+    // Kotlin static analysis; CI runs ./gradlew :app:detekt. The rules are detekt's defaults with
+    // the few changes Compose needs in config/detekt/detekt.yml.
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    source.setFrom("src/main/java", "src/test/java", "src/androidTest/java")
+    // The findings the code already had when detekt was added: they are let through, anything new
+    // fails. ./gradlew :app:detektBaseline writes the file again after they are fixed.
+    baseline = file("detekt-baseline.xml")
+    basePath.set(rootDir)
 }
