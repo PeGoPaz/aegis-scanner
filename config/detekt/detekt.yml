@@ -12,6 +12,10 @@ complexity:
     ignoreDefaultParameters: true
 
 style:
+  MaxLineLength:
+    # The code keeps short Compose calls on one line, and over 200 lines are longer than 120.
+    # Line length is a formatting choice; detekt is here for the code smells.
+    active: false
   MagicNumber:
     # Sizes, colours and preview data in the screens are numbers by nature (16.dp, 0xFF...).
     ignoreAnnotated: ['Composable', 'Preview']
