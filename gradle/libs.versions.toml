@@ -5,6 +5,8 @@ kotlin = "2.4.21"
 ksp = "2.3.13"
 room = "2.8.5"
 kover = "0.9.11"
+# The 1.x line only understands Kotlin 2.0; 2.0 is the first that reads Kotlin 2.4 and AGP 9's built-in Kotlin.
+detekt = "2.0.0-alpha.8"
 coroutines = "1.11.0"
 serialization = "1.8.1"
 maplibre = "13.7.1"
@@ -55,4 +57,5 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 room = { id = "androidx.room", version.ref = "room" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }

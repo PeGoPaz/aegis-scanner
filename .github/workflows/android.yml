@@ -28,6 +28,30 @@ jobs:
         run: ./gradlew testDebugUnitTest
       - name: Lint
         run: ./gradlew lintDebug
+      # Kotlin static analysis. Findings kept in app/detekt-baseline.xml pass, new ones fail.
+      # Without a baseline (the first run, or after deleting it to start again) the step writes
+      # one, keeps it as a download on the run, and fails until it is committed.
+      - name: Detekt
+        id: detekt
+        run: |
+          if [ ! -f app/detekt-baseline.xml ]; then
+            ./gradlew :app:detektBaseline
+            echo "baseline=new" >> "$GITHUB_OUTPUT"
+            echo "::error::No app/detekt-baseline.xml: download the detekt-baseline artifact and commit it."
+            exit 1
+          fi
+          ./gradlew :app:detekt
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.detekt.outputs.baseline == 'new'
+        with:
+          name: detekt-baseline
+          path: app/detekt-baseline.xml
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: detekt-report
+          path: app/build/reports/detekt/
+          if-no-files-found: ignore
       # Measures JVM unit-test coverage (Robolectric + screenshot tests) and
       # writes an XML report that can be downloaded from the run.
       - name: Coverage report

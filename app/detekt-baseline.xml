@@ -1,0 +1,56 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:Report.kt:fun deviceReport: String</ID>
+    <ID>CyclomaticComplexMethod:ScanScreen.kt:@Composable fun ScanScreen</ID>
+    <ID>LongMethod:DeviceDetailScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun DeviceDetailScreen</ID>
+    <ID>LongMethod:ScanScreen.kt:@Composable fun ScanScreen</ID>
+    <ID>MagicNumber:BleScanner.kt:0xFFFF</ID>
+    <ID>MagicNumber:BleScanner.kt:32</ID>
+    <ID>MagicNumber:FindScreen.kt:15</ID>
+    <ID>MagicNumber:FindScreen.kt:165</ID>
+    <ID>MagicNumber:FindScreen.kt:22.5f</ID>
+    <ID>MagicNumber:FindScreen.kt:45f</ID>
+    <ID>MagicNumber:FindScreen.kt:55</ID>
+    <ID>MagicNumber:FindScreen.kt:67</ID>
+    <ID>MagicNumber:FindScreen.kt:75</ID>
+    <ID>MagicNumber:FindScreen.kt:85</ID>
+    <ID>MagicNumber:FindViewModel.kt:FindViewModel.Search$1_000</ID>
+    <ID>MagicNumber:MapFilter.kt:Period.DAY$24</ID>
+    <ID>MagicNumber:MapFilter.kt:Period.WEEK$24</ID>
+    <ID>MagicNumber:MapFilter.kt:Period.WEEK$7</ID>
+    <ID>MagicNumber:MapLibreView.kt:0xFFFFFF</ID>
+    <ID>MagicNumber:MapLibreView.kt:120</ID>
+    <ID>MagicNumber:MapLibreView.kt:2.5f</ID>
+    <ID>MagicNumber:MapLibreView.kt:3</ID>
+    <ID>MagicNumber:MapLibreView.kt:3f</ID>
+    <ID>MagicNumber:MapLibreView.kt:7f</ID>
+    <ID>MagicNumber:ScanScreen.kt:5000</ID>
+    <ID>MagicNumber:ScanScreen.kt:5925</ID>
+    <ID>MagicNumber:SignalBars.kt:3</ID>
+    <ID>MagicNumber:SignalBars.kt:4</ID>
+    <ID>MagicNumber:SignalBars.kt:55</ID>
+    <ID>MagicNumber:SignalBars.kt:67</ID>
+    <ID>MagicNumber:SignalBars.kt:75</ID>
+    <ID>MagicNumber:SignalBars.kt:85</ID>
+    <ID>MagicNumber:Trackers.kt:0x40</ID>
+    <ID>MagicNumber:Trackers.kt:0x41</ID>
+    <ID>MagicNumber:Trackers.kt:3</ID>
+    <ID>MagicNumber:TripEvery.kt:TripEvery.FIVE_MINUTES$300_000L</ID>
+    <ID>MagicNumber:TripEvery.kt:TripEvery.ONE_MINUTE$60_000L</ID>
+    <ID>MagicNumber:TripEvery.kt:TripEvery.TWO_MINUTES$120_000L</ID>
+    <ID>MagicNumber:TripService.kt:PhoneBattery$100</ID>
+    <ID>MatchingDeclarationName:FollowingRule.kt:Following</ID>
+    <ID>MatchingDeclarationName:SignalChart.kt:ChartPoint</ID>
+    <ID>ReturnCount:AegisRepository.kt:AegisRepository$private suspend fun alertIfFollowing: Int?</ID>
+    <ID>ReturnCount:Bearing.kt:fun bearingOf: Bearing?</ID>
+    <ID>ReturnCount:FollowingRule.kt:fun followingYou: Following?</ID>
+    <ID>ReturnCount:Signal.kt:fun trendAt: Trend?</ID>
+    <ID>ReturnCount:Trip.kt:BatteryMeter$fun reading: BatteryUse?</ID>
+    <ID>ReturnCount:TripService.kt:TripService$override fun onStartCommand: Int</ID>
+    <ID>StringShouldBeRawString:ReportTest.kt:ReportTest$"Aegis report: AirTag\n\nBluetooth address: DA:A1:19:7C:30:02\nTracker: AirTag\nStatus: unknown\n"</ID>
+    <ID>StringShouldBeRawString:ReportTest.kt:ReportTest$"Aegis report: Gate 12 wifi\n\nNetwork name: Airport_Free_WiFi\n"</ID>
+    <ID>TooManyFunctions:AegisRepository.kt:AegisRepository : ScanStore</ID>
+  </CurrentIssues>
+</SmellBaseline>

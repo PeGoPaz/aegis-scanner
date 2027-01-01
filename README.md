@@ -355,6 +355,7 @@ scrcpy                      # mirror the phone screen
 ```bash
 ./gradlew testDebugUnitTest   # on your computer: the rules, the view models, and the screens drawn by Robolectric
 ./gradlew lintDebug           # Android lint
+./gradlew :app:detekt         # Kotlin static analysis; findings in app/detekt-baseline.xml are let through
 ./gradlew recordRoborazziDebug   # save the screenshots in docs/screenshots again
 ./gradlew verifyRoborazziDebug   # fail if a screen no longer looks like its screenshot
 # The database tests, on a connected phone. The flag keeps the app installed,
@@ -362,7 +363,7 @@ scrcpy                      # mirror the phone screen
 ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
 ```
 
-GitHub Actions builds the APK, runs the JVM tests and lint, runs the database tests on an Android emulator, and keeps the debug APK as a download on each run. Screenshots are compared only locally: text is drawn slightly differently on macOS and Linux.
+GitHub Actions builds the APK, runs the JVM tests, Android lint and detekt, runs the database tests on an Android emulator, and keeps the debug APK as a download on each run. Screenshots are compared only locally: text is drawn slightly differently on macOS and Linux.
 
 **Signed release**
 

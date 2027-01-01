@@ -1,0 +1,24 @@
+# Changes to detekt's default rules, which apply to everything not listed here.
+# The findings that were already in the code are kept in app/detekt-baseline.xml.
+
+naming:
+  FunctionNaming:
+    # Composable functions are named like classes (LiveScanScreen), as Compose asks.
+    ignoreAnnotated: ['Composable']
+
+complexity:
+  LongParameterList:
+    # Composables take many parameters with defaults (modifier, colours, callbacks).
+    ignoreDefaultParameters: true
+
+style:
+  MaxLineLength:
+    # The code keeps short Compose calls on one line, and over 200 lines are longer than 120.
+    # Line length is a formatting choice; detekt is here for the code smells.
+    active: false
+  MagicNumber:
+    # Sizes, colours and preview data in the screens are numbers by nature (16.dp, 0xFF...).
+    ignoreAnnotated: ['Composable', 'Preview']
+  UnusedPrivateFunction:
+    # Previews are called by Android Studio, not by the code.
+    ignoreAnnotated: ['Preview']
