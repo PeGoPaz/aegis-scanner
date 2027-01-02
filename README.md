@@ -363,7 +363,7 @@ scrcpy                      # mirror the phone screen
 ./gradlew connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
 ```
 
-GitHub Actions builds the APK, runs the JVM tests, Android lint and detekt, runs the database tests on an Android emulator, and keeps the debug APK as a download on each run. Screenshots are compared only locally: text is drawn slightly differently on macOS and Linux.
+GitHub Actions builds the APK, runs the JVM tests, Android lint and detekt, runs the database tests on an Android emulator, and keeps the debug APK as a download on each run. Screenshots are compared only locally: text is drawn slightly differently on macOS and Linux. Dependabot opens a pull request each week when a library, Gradle plugin or GitHub Action has a newer version, so CI tries it before it is merged.
 
 **Signed release**
 

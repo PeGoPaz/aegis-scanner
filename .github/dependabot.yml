@@ -1,0 +1,22 @@
+# Opens pull requests when a newer library, plugin or GitHub Action is out.
+# CI runs on each one, so an update that breaks the build or a test shows up before it is merged.
+version: 2
+updates:
+  # The versions in gradle/libs.versions.toml and the Gradle wrapper.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    # Minor and patch updates come as one pull request a week; a major update gets its own.
+    groups:
+      gradle-minor-and-patch:
+        update-types: [minor, patch]
+
+  # The actions the workflows in .github/workflows use.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]

@@ -2,6 +2,8 @@
 [versions]
 agp = "9.5.1"
 kotlin = "2.4.21"
+# Since 2.3.0 KSP's version is no longer tied to Kotlin's (no more "2.2.10-2.0.2"),
+# so it does not have to match the Kotlin version above.
 ksp = "2.3.13"
 room = "2.8.5"
 kover = "0.9.11"
